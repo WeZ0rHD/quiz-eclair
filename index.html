@@ -285,6 +285,51 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
 .ach-desc{font-size:11px;color:var(--mut);line-height:1.3}
 .reduce-motion *{animation:none !important;transition:none !important}
 
+/* ---------- 3D layer ---------- */
+.fx-stage{
+  display:none;position:relative;width:100%;border-radius:12px;overflow:hidden;margin-bottom:12px;
+  border:1px solid var(--line);
+  background:radial-gradient(120% 100% at 50% 0%,#241a15 0%,#120d09 70%);
+}
+body.fx-on .fx-stage{display:block}
+.fx-bastion{height:170px;border:none;background:transparent;margin:0 0 4px}
+.fx-dungeon{height:300px}
+.fx-combat{height:190px}
+.fx-siege{height:240px}
+#fx-canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+body.fx-on #siegeField{display:none}
+.fx-float{
+  position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:14px;color:#ffd166;
+  pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.7);animation:fxFloat .9s ease-out forwards;
+  z-index:3;white-space:nowrap;
+}
+.fx-float.bad{color:#ff6b5e}
+.fx-float.hero{color:#ff8f7a}
+.fx-float.heal{color:#7fe0a4}
+@keyframes fxFloat{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-46px}}
+.hand{perspective:700px}
+.card{transform-style:preserve-3d;will-change:transform}
+.card.tilting{transition:none}
+
+/* ---------- codex ---------- */
+.codex-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.codex-tab{
+  font:inherit;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;cursor:pointer;
+  background:#2a2018;color:var(--mut);border:1px solid var(--line2);
+}
+.codex-tab.on{background:var(--gold);color:#16110d;border-color:var(--gold)}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.codex-item{
+  display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:9px;
+  border:1px solid var(--line);background:#241b15;
+}
+.ci-head{display:flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px}
+.ci-emoji{font-size:18px;line-height:1}
+.ci-desc{font-size:11px;color:var(--mut);line-height:1.3}
+.ci-tag{font-size:10px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.codex-item.locked{opacity:.5}
+body.reduce-motion .fx-stage{display:none}
+
 /* overlay */
 #overlay{
   position:fixed;inset:0;z-index:20;background:rgba(10,7,5,.78);
@@ -346,7 +391,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
     <!-- ============ BASTION ============ -->
     <section id="scr-bastion" class="screen active">
       <div class="hero-panel">
-        <div class="hero-crest">🏰</div>
+        <div class="fx-stage fx-bastion" id="fx-bastion"></div>
         <h1>BASTION</h1>
         <p class="hero-sub">Défends ta forteresse. Plonge dans le donjon. Reviens plus fort.</p>
         <div class="run-actions">
@@ -381,6 +426,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
         <button class="icon-btn danger" data-act="abandonRun" aria-label="Abandonner l'expédition">🏳️</button>
       </div>
       <div class="panel" id="dunHero"></div>
+      <div class="fx-stage fx-dungeon" id="fx-dungeon"></div>
       <div class="panel">
         <h2>🗺️ Carte du donjon <span class="rate">choisis ta route</span></h2>
         <div id="roomOptions" class="room-options"></div>
@@ -397,6 +443,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
         <div class="turn-label" id="turnLabel">Tour 1</div>
         <button class="icon-btn" data-act="suspendRun" aria-label="Suspendre le combat">✕</button>
       </div>
+      <div class="fx-stage fx-combat" id="fx-combat"></div>
       <div id="enemies" class="enemies"></div>
       <div class="panel hero-panel-mini" id="combatHero"></div>
       <div class="piles" id="piles"></div>
@@ -415,6 +462,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
         <button class="icon-btn" data-act="siegeQuit" aria-label="Quitter le siège">✕</button>
       </div>
       <div class="core-bar"><i id="coreFill" style="width:100%"></i></div>
+      <div class="fx-stage fx-siege" id="fx-siege"></div>
       <div class="siege-field" id="siegeField"></div>
       <div class="siege-actions">
         <button class="btn small" data-act="siegeRepair" id="btnRepair">🛠️ Réparer 20💎</button>
@@ -430,7 +478,8 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
 <div id="overlay" hidden><div class="overlay-card" id="overlayCard"></div></div>
 <div class="toast" id="toast"></div>
 
-<script>
+<script src="vendor/three.min.js"></script>
+<script id="game">
 "use strict";
 // ============================================================
 // BASTION - a roguelike card dungeon inside a defended bastion.
@@ -643,6 +692,12 @@ const ACHIEVEMENTS = {
 
 // ---------------- UTILITIES ----------------
 const $ = (sel, root = document) => root.querySelector(sel);
+// Optional 3D layer hook: the game stays fully playable if FX is absent.
+function fx(name, ...args){
+  try {
+    if (typeof FX !== "undefined" && FX.ready && typeof FX[name] === "function") FX[name](...args);
+  } catch (e) {}
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = n => Math.floor(n).toLocaleString("fr-FR");
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -781,6 +836,7 @@ function showScreen(name){
   SCREENS.forEach(s => $("#scr-" + s).classList.toggle("active", s === name));
   if (S && name !== "siege") S.screen = name;
   try { window.scrollTo(0, 0); } catch (e) {}
+  fx("onScreen", name);
 }
 
 // ---------------- BASTION ----------------
@@ -823,9 +879,46 @@ function renderAchievements(){
 function renderSettings(){
   $("#settingsPanel").innerHTML = `<h2>⚙️ Réglages</h2>
     <div class="prestige-line">
+      <button class="btn small" data-act="openCodex">📖 Codex</button>
       <button class="btn small" data-act="toggleMotion">${S.meta.settings.reduceMotion ? "🎞️ Réactiver les animations" : "🧘 Réduire les animations"}</button>
       <button class="btn small" data-act="resetSave">🗑️ Réinitialiser</button>
-    </div>`;
+    </div>
+    <p class="muted" style="margin-top:8px">BASTION · PWA hors-ligne · sauvegarde locale automatique</p>`;
+}
+
+function openCodex(tab = "cards"){
+  const tabs = [["cards","Cartes"],["relics","Reliques"],["potions","Potions"],["enemies","Ennemis"],["achievements","Succès"]];
+  let body = "";
+  if (tab === "cards"){
+    body = Object.entries(CARDS).map(([id, c]) => `<div class="codex-item">
+      <div class="ci-head"><span class="ci-emoji">${c.emoji}</span>${c.name}</div>
+      <div class="ci-tag">${c.type} · ${c.cost}⚡ · ${c.rarity}</div>
+      <div class="ci-desc">${cardDesc({ id, up:false })}</div></div>`).join("");
+  } else if (tab === "relics"){
+    body = Object.entries(RELICS).map(([id, r]) => `<div class="codex-item">
+      <div class="ci-head"><span class="ci-emoji">${r.emoji}</span>${r.name}</div>
+      <div class="ci-desc">${r.desc}</div></div>`).join("");
+  } else if (tab === "potions"){
+    body = Object.entries(POTIONS).map(([id, p]) => `<div class="codex-item">
+      <div class="ci-head"><span class="ci-emoji">${p.emoji}</span>${p.name}</div>
+      <div class="ci-desc">${p.desc}</div></div>`).join("");
+  } else if (tab === "enemies"){
+    body = Object.entries(ENEMIES).map(([id, e]) => `<div class="codex-item">
+      <div class="ci-head"><span class="ci-emoji">${e.emoji}</span>${e.name}</div>
+      <div class="ci-tag">${e.boss ? "boss" : e.elite ? "élite" : "ennemi"} · ${e.hp} PV · ${e.atk} ATQ</div>
+      <div class="ci-desc">Intentions : ${e.pattern.join(", ")}${e.phase ? " · change de phase à 50 %" : ""}</div></div>`).join("");
+  } else {
+    body = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+      const on = S.meta.achievements.includes(id);
+      return `<div class="codex-item ${on ? "" : "locked"}">
+        <div class="ci-head"><span class="ci-emoji">${on ? a.emoji : "🔒"}</span>${a.name}</div>
+        <div class="ci-desc">${a.desc}</div></div>`;
+    }).join("");
+  }
+  openOverlay(`<h2>📖 Codex</h2>
+    <div class="codex-tabs">${tabs.map(([id, label]) => `<button class="codex-tab ${id === tab ? "on" : ""}" data-act="codexTab" data-key="${id}">${label}</button>`).join("")}</div>
+    <div class="codex-grid">${body}</div>
+    <div class="overlay-actions"><button class="btn" data-act="closeOverlay">Fermer</button></div>`);
 }
 
 function unlock(id){
@@ -1008,10 +1101,12 @@ function renderDungeon(){
   $("#dunHero").innerHTML = heroSummaryHtml();
   renderMap();
   renderDeckList();
+  fx("syncMap");
 }
 
 function renderMap(){
   if (!run) return;
+  if (typeof FX !== "undefined" && FX.ready){ renderMapList(); return; }
   const m = run.map;
   const nodeW = 100 / MAP_COLS, nodeH = 100 / MAP_ROWS;
   const lines = [];
@@ -1044,6 +1139,25 @@ function renderMap(){
     <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join("")}</svg>
     ${nodes.join("")}
   </div>`;
+}
+
+// Compact fallback list when the 3D board already shows the map.
+function renderMapList(){
+  const options = [];
+  for (let r = 0; r < MAP_ROWS; r++){
+    for (let c = 0; c < MAP_COLS; c++){
+      if (isAvailable(r, c)) options.push({ r, c, type: run.map.rows[r][c].type });
+    }
+  }
+  $("#roomOptions").innerHTML = `<p class="muted" style="margin-bottom:8px">Touche un joyau sur la carte 3D, ou choisis ici :</p>
+    <div class="room-options">${options.map(o => {
+      const room = ROOMS[o.type];
+      return `<button class="room-opt ${o.type === "boss" ? "boss" : ""}" data-act="enterNode" data-row="${o.r}" data-col="${o.c}">
+        <span class="room-emoji">${room.emoji}</span>
+        <span class="room-name">${room.name}</span>
+        <span class="room-sub">rangée ${o.r + 1}</span>
+      </button>`;
+    }).join("") || `<p class="muted">Aucune porte disponible.</p>`}</div>`;
 }
 
 function heroSummaryHtml(){
@@ -1230,11 +1344,16 @@ function calcDmg(base, atk, def){
 
 function damageEnemy(e, n){
   if (!e || e.hp <= 0) return;
+  const before = e.hp;
   const absorbed = Math.min(e.block, n);
   e.block -= absorbed;
   e.hp = Math.max(0, e.hp - (n - absorbed));
-  if (e.hp <= 0 && combat && combat.heroId === "blade"){
-    combat.hero.statuses.strength = (combat.hero.statuses.strength || 0) + 1;
+  fx("onEnemyHit", e, before - e.hp);
+  if (e.hp <= 0){
+    fx("onEnemyDeath", e);
+    if (combat && combat.heroId === "blade"){
+      combat.hero.statuses.strength = (combat.hero.statuses.strength || 0) + 1;
+    }
   }
   checkBossPhase(e);
 }
@@ -1253,9 +1372,11 @@ function checkBossPhase(e){
 
 function damageHero(n, attacker){
   const h = combat.hero;
+  const before = h.hp;
   const absorbed = Math.min(h.block, n);
   h.block -= absorbed;
   h.hp = Math.max(0, h.hp - (n - absorbed));
+  fx("onHeroHit", before - h.hp);
   if (attacker && h.statuses.thorns > 0 && attacker.hp > 0){
     damageEnemy(attacker, h.statuses.thorns);
   }
@@ -1292,6 +1413,7 @@ function resolveCard(i, targetIdx){
   if (h.energy < d.cost){ toast("Pas assez d'énergie ⚡"); return; }
   h.energy -= d.cost;
   combat.hand.splice(i, 1);
+  fx("slash");
 
   const dmg = cardVal(inst, "dmg");
   const hits = d.hits || 1;
@@ -1347,6 +1469,7 @@ function enemyTurn(){
       if (e.hp <= 0) continue;
     }
     const it = e.intent;
+    if (it.type === "attack" || it.type === "poison" || it.type === "weaken") fx("onEnemyAttack", e);
     if (it.type === "attack") damageHero(calcDmg(it.value, e, h), e);
     else if (it.type === "poison"){ damageHero(calcDmg(it.value, e, h), e); h.statuses.poison = (h.statuses.poison || 0) + 3; }
     else if (it.type === "weaken"){ damageHero(calcDmg(it.value, e, h), e); h.statuses.weak = (h.statuses.weak || 0) + 2; }
@@ -1372,6 +1495,7 @@ function combatVictory(){
   if (!combat) return;
   combat.over = true;
   combat.won = true;
+  fx("onCombatEnd", true);
   const kind = combat.kind;
   const floor = run.floor;
   const gold = kind === "boss" ? 60 + floor * 10 : kind === "elite" ? 35 + floor * 6 : 14 + floor * 3;
@@ -1403,6 +1527,7 @@ function combatDefeat(){
   if (!combat || combat.over) return;
   combat.over = true;
   combat.won = false;
+  fx("onCombatEnd", false);
   combat.hero.hp = 0;
   run.hp = 0;
   renderCombat();
@@ -1486,6 +1611,7 @@ function renderCombat(){
   renderHand();
   renderPotions();
   $("#btnEndTurn").disabled = combat.over;
+  fx("syncCombat");
 }
 
 function usePotion(i){
@@ -1924,6 +2050,7 @@ function startSiege(){
   buildSiegeField();
   renderSiegeHud();
   showScreen("siege");
+  fx("onSiegeStart");
   siegeTimer = setInterval(siegeStep, 100);
 }
 
@@ -1965,6 +2092,7 @@ function hitSiegeMonster(m, dmg){
   m.hp -= m.armored ? Math.round(dmg * 0.6) : dmg;
   if (m.hp <= 0){
     siege.kills++;
+    fx("siegeKill", m);
     const idx = siege.monsters.indexOf(m);
     if (idx >= 0) siege.monsters.splice(idx, 1);
   }
@@ -2016,13 +2144,14 @@ function siegeStep(){
     t.cd -= dt;
     if (t.cd <= 0){
       const target = frontmost(t.lane);
-      if (target){ t.cd = 0.9; hitSiegeMonster(target, towerDmg); }
+      if (target){ t.cd = 0.9; fx("siegeShot", t.lane); hitSiegeMonster(target, towerDmg); }
     }
   }
 
   siege.mageCd -= dt;
   if (mageDmg > 0 && siege.mageCd <= 0 && siege.monsters.length){
     siege.mageCd = 2.6;
+    fx("siegeMage");
     for (const m of siege.monsters.slice()) hitSiegeMonster(m, mageDmg);
   }
 
@@ -2045,6 +2174,7 @@ function siegeStep(){
     m.x -= m.speed * dt;
     if (m.x <= 0){
       siege.core -= m.dmg;
+      fx("siegeCoreHit");
       const idx = siege.monsters.indexOf(m);
       if (idx >= 0) siege.monsters.splice(idx, 1);
       logSiege("Le noyau encaisse " + m.dmg + " dégâts !");
@@ -2053,6 +2183,7 @@ function siegeStep(){
 
   renderSiegeField();
   renderSiegeHud();
+  fx("syncSiege");
   if (siege && siege.core <= 0) endSiege(false);
 }
 
@@ -2136,6 +2267,7 @@ function endSiege(win){
   if (win) S.meta.stats.siegeWins++;
   const reward = win ? 20 + waves * 5 + S.meta.stats.bestFloor * 2 : kills * 2;
   S.meta.crystals += reward;
+  fx("onSiegeEnd", win);
   siege = null;
   persist();
   showScreen("bastion");
@@ -2256,6 +2388,7 @@ const ACTIONS = {
   eventChoice, eventUpgrade, treasureClose, roomLeave: closeRoom,
   siegeRepair, siegeRally, siegeMeteor, siegeBoost, siegeQuit,
   toggleMotion, resetSave, confirmReset,
+  openCodex, codexTab: (i, btn) => openCodex(btn.dataset.key),
   closeOverlay
 };
 
@@ -2310,6 +2443,27 @@ function init(){
   document.addEventListener("click", onAction);
   document.addEventListener("keydown", onKey);
 
+  // 3D tilt on the card hand (desktop pointers only).
+  const handEl = $("#hand");
+  if (handEl){
+    handEl.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const card = e.target.closest(".card");
+      if (!card || card.disabled) return;
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.classList.add("tilting");
+      card.style.transform = "rotateY(" + (px * 16) + "deg) rotateX(" + (-py * 16) + "deg) translateY(-4px)";
+    });
+    handEl.addEventListener("pointerleave", () => {
+      handEl.querySelectorAll(".card").forEach(c => {
+        c.classList.remove("tilting");
+        c.style.transform = "";
+      });
+    });
+  }
+
   if (run && S.screen !== "bastion"){
     if (S.screen === "combat" && combat){
       showScreen("combat");
@@ -2337,6 +2491,673 @@ init();
 
 
 
+</script>
+<script id="fx">
+/* BASTION - 3D layer (Three.js r149, vendored). Purely visual: the DOM game
+   stays fully playable and tested; every entry point degrades to a no-op. */
+const FX = (() => {
+  const T = window.THREE;
+  const state = { ready:false, time:0, active:null };
+  const scenes = {};
+  let renderer = null, canvas = null, clock = null, raf = 0, W = 0, H = 0;
+
+  // ---------- helpers ----------
+  const mat = (color, opts = {}) => new T.MeshStandardMaterial(Object.assign({ color, roughness:0.55, metalness:0.25, flatShading:true }, opts));
+  const mesh = (geo, material, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, material); m.position.set(x, y, z); return m; };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  function hash(str){ let h = 0; for (let i = 0; i < String(str).length; i++) h = (h * 31 + String(str).charCodeAt(i)) >>> 0; return h; }
+  function disposeTree(obj){
+    obj.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material){
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        list.forEach(m => m.dispose());
+      }
+    });
+  }
+  function clearGroup(g){
+    for (const c of [...g.children]){ g.remove(c); disposeTree(c); }
+  }
+
+  function base(camPos = [0, 3, 6], look = [0, 0.7, 0], fog = 0x17120e){
+    const scene = new T.Scene();
+    scene.fog = new T.Fog(fog, 10, 28);
+    const camera = new T.PerspectiveCamera(45, 1, 0.1, 60);
+    camera.position.set(...camPos);
+    scene.add(new T.AmbientLight(0xffd9b0, 0.55));
+    const key = new T.DirectionalLight(0xffd9a0, 1.15);
+    key.position.set(3, 7, 4);
+    scene.add(key);
+    const rim = new T.PointLight(0xb3262b, 0.8, 20);
+    rim.position.set(-4, 3, -3);
+    scene.add(rim);
+    const lookV = new T.Vector3(...look);
+    camera.lookAt(lookV);
+    return { scene, camera, look: lookV };
+  }
+
+  // ---------- lifecycle ----------
+  function init(){
+    if (!T) return;
+    if (S && S.meta && S.meta.settings && S.meta.settings.reduceMotion) return;
+    try {
+      canvas = document.createElement("canvas");
+      canvas.id = "fx-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      renderer = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:"high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = T.sRGBEncoding;
+      clock = new T.Clock();
+      state.ready = true;
+      document.body.classList.add("fx-on");
+      canvas.addEventListener("pointerdown", onPointer);
+      canvas.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("resize", resize);
+      loop();
+    } catch (e){
+      state.ready = false; renderer = null; canvas = null;
+    }
+  }
+
+  function loop(){
+    raf = requestAnimationFrame(loop);
+    if (!renderer || document.hidden) return;
+    if (S && S.meta && S.meta.settings && S.meta.settings.reduceMotion) return;
+    const dt = Math.min(0.05, clock.getDelta());
+    state.time += dt;
+    const sc = scenes[state.active];
+    if (!sc) return;
+    try {
+      if (sc.update) sc.update(dt, state.time);
+      renderer.render(sc.scene, sc.camera);
+    } catch (e) {}
+  }
+
+  function resize(){
+    if (!renderer || !canvas || !canvas.parentElement) return;
+    const r = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(160, Math.round(r.width));
+    H = Math.max(90, Math.round(r.height));
+    renderer.setSize(W, H, false);
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    const sc = scenes[state.active];
+    if (sc){ sc.camera.aspect = W / H; sc.camera.updateProjectionMatrix(); }
+  }
+
+  function onScreen(name){
+    if (!state.ready) return;
+    if (!scenes[name]){
+      const builder = builders[name];
+      if (!builder) return;
+      scenes[name] = builder();
+    }
+    state.active = name;
+    const host = document.getElementById("fx-" + name);
+    if (!host) return;
+    if (canvas.parentElement !== host) host.appendChild(canvas);
+    resize();
+  }
+
+  // ---------- floating 2D labels over the 3D stage ----------
+  function floatText(text, cls = "", world = null, sc = null){
+    const host = canvas && canvas.parentElement;
+    if (!host) return;
+    const el = document.createElement("div");
+    el.className = "fx-float " + cls;
+    el.textContent = text;
+    let x = W / 2, y = H / 2;
+    if (world && sc){
+      const v = world.clone().project(sc.camera);
+      x = (v.x * 0.5 + 0.5) * W;
+      y = (-v.y * 0.5 + 0.5) * H;
+    }
+    el.style.left = Math.round(x) + "px";
+    el.style.top = Math.round(y) + "px";
+    host.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+  function worldOf(obj){
+    const v = new T.Vector3();
+    obj.getWorldPosition(v);
+    return v;
+  }
+
+  // ================= BASTION AMBIENT =================
+  function buildBastion(){
+    const b = base([0, 2.4, 6.2], [0, 0.8, 0]);
+    const root = new T.Group();
+    b.scene.add(root);
+
+    root.add(mesh(new T.CylinderGeometry(2.5, 1.6, 0.5, 9), mat(0x3a2a1c, { roughness:0.9, metalness:0.05 }), 0, -0.35, 0));
+    const under = mesh(new T.ConeGeometry(1.6, 2.2, 9), mat(0x261a12, { roughness:1 }), 0, -1.6, 0);
+    under.rotation.x = Math.PI;
+    root.add(under);
+    root.add(mesh(new T.CylinderGeometry(2.1, 2.3, 0.18, 9), mat(0x4a3520), 0, -0.05, 0));
+
+    const keep = new T.Group();
+    keep.add(mesh(new T.CylinderGeometry(0.34, 0.44, 1.1, 6), mat(0x8f7a5c), 0, 0.55, 0));
+    keep.add(mesh(new T.ConeGeometry(0.5, 0.7, 6), mat(0xb3262b), 0, 1.45, 0));
+    root.add(keep);
+
+    const towers = [];
+    for (let i = 0; i < 4; i++){
+      const a = i / 4 * Math.PI * 2 + 0.4;
+      const g = new T.Group();
+      g.position.set(Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25);
+      g.add(mesh(new T.CylinderGeometry(0.16, 0.22, 0.9, 6), mat(0x7d6a4f), 0, 0.45, 0));
+      g.add(mesh(new T.ConeGeometry(0.26, 0.55, 6), mat(0x8f1d22), 0, 1.15, 0));
+      root.add(g);
+      towers.push(g);
+    }
+
+    const lights = [];
+    for (const [x, z] of [[-1.7, -1.2], [1.7, -1.2], [0, 1.8]]){
+      const torch = new T.Group();
+      torch.position.set(x, 0.1, z);
+      torch.add(mesh(new T.CylinderGeometry(0.04, 0.05, 0.5, 5), mat(0x3a2a1c), 0, 0.25, 0));
+      const flame = mesh(new T.ConeGeometry(0.09, 0.24, 5),
+        new T.MeshStandardMaterial({ color:0xffb347, emissive:0xff7b1c, emissiveIntensity:2.4, roughness:0.4 }), 0, 0.6, 0);
+      torch.add(flame);
+      const pl = new T.PointLight(0xff8a3d, 0.7, 5);
+      pl.position.set(0, 0.7, 0);
+      torch.add(pl);
+      root.add(torch);
+      lights.push({ flame, pl });
+    }
+
+    const crystals = [];
+    for (let i = 0; i < 5; i++){
+      const c = mesh(new T.OctahedronGeometry(0.13 + i * 0.015, 0),
+        new T.MeshStandardMaterial({ color:0x9fd8ff, emissive:0x3fa9d0, emissiveIntensity:1.4, roughness:0.2, metalness:0.6 }));
+      c.userData = { a: i / 5 * Math.PI * 2, r: 1.9 - i * 0.12, h: 1.5 + i * 0.2 };
+      root.add(c);
+      crystals.push(c);
+    }
+
+    return Object.assign(b, {
+      root,
+      update(dt, t){
+        root.rotation.y += dt * 0.12;
+        crystals.forEach((c, i) => {
+          const a = c.userData.a + t * 0.35;
+          c.position.set(Math.cos(a) * c.userData.r, c.userData.h + Math.sin(t * 1.3 + i) * 0.08, Math.sin(a) * c.userData.r);
+          c.rotation.y += dt * 1.6;
+          c.rotation.x += dt * 0.8;
+        });
+        lights.forEach((l, i) => {
+          const f = 0.65 + Math.sin(t * 9 + i * 2) * 0.12 + Math.random() * 0.08;
+          l.pl.intensity = f;
+          l.flame.scale.y = 0.9 + f * 0.2;
+        });
+        b.camera.position.x = Math.sin(t * 0.15) * 0.5;
+        b.camera.lookAt(b.look);
+      }
+    });
+  }
+
+  // ================= DUNGEON MAP =================
+  const X_STEP = 1.35, Z_STEP = 1.0;
+  const posOf = (row, col) => ({ x: (col - (MAP_COLS - 1) / 2) * X_STEP, z: ((MAP_ROWS - 1) / 2 - row) * Z_STEP });
+
+  function nodeGeo(type){
+    switch (type){
+      case "elite": return new T.ConeGeometry(0.2, 0.42, 5);
+      case "treasure": return new T.DodecahedronGeometry(0.2);
+      case "shop": return new T.BoxGeometry(0.3, 0.3, 0.3);
+      case "campfire": return new T.TetrahedronGeometry(0.22);
+      case "event": return new T.TorusKnotGeometry(0.12, 0.04, 48, 8);
+      case "boss": return new T.IcosahedronGeometry(0.27, 0);
+      default: return new T.OctahedronGeometry(0.2);
+    }
+  }
+  const NODE_COLORS = { combat:0xc4473a, elite:0x7c1d1f, treasure:0xd8a544, shop:0x4aa3c0, campfire:0xe0782f, event:0x9a6fd8, boss:0xd8261b };
+
+  function buildDungeon(){
+    const b = base([0, 7.4, 7.2], [0, 0, -0.2]);
+    const root = new T.Group();
+    b.scene.add(root);
+
+    root.add(mesh(new T.BoxGeometry(6.9, 0.18, 8.4), mat(0x5a4326), 0, -0.28, 0));
+    root.add(mesh(new T.BoxGeometry(6.6, 0.22, 8.1), mat(0x1d1611, { roughness:0.95, metalness:0.05 }), 0, -0.12, 0));
+
+    const nodesGroup = new T.Group();
+    const edgesGroup = new T.Group();
+    const pawnGroup = new T.Group();
+    root.add(nodesGroup, edgesGroup, pawnGroup);
+
+    const pawn = new T.Group();
+    const hero = (run && HEROES[run.hero]) || HEROES.blade;
+    const heroColor = run && run.hero === "shade" ? 0x6fa8c7 : run && run.hero === "arcane" ? 0xa88ae0 : 0xd8a544;
+    pawn.add(mesh(new T.ConeGeometry(0.2, 0.5, 6), mat(heroColor), 0, 0.3, 0));
+    pawn.add(mesh(new T.SphereGeometry(0.12, 10, 10), mat(0xf0d8b8), 0, 0.64, 0));
+    pawn.add(mesh(new T.ConeGeometry(0.08, 0.22, 4), mat(0x8f1d22), 0, 0.84, 0));
+    pawn.position.set(0, 0.15, 3.7);
+    pawnGroup.add(pawn);
+
+    const sc = Object.assign(b, {
+      root, nodesGroup, edgesGroup, pawn,
+      nodes: new Map(),
+      edges: [],
+      pawnTarget: new T.Vector3(0, 0, 3.7),
+      mapRef: null
+    });
+
+    sc.update = (dt, t) => {
+      sc.nodes.forEach(n => {
+        n.gem.rotation.y += dt * 0.8;
+        if (n.group.userData.avail) n.gem.position.y = n.baseY + 0.08 + Math.sin(t * 3 + n.row) * 0.05;
+        n.ring.rotation.z += dt * 0.6;
+      });
+      sc.pawn.position.lerp(sc.pawnTarget, Math.min(1, dt * 4));
+      sc.pawn.position.y = 0.15 + Math.sin(t * 2.5) * 0.04;
+      sc.pawn.rotation.y = Math.sin(t * 0.9) * 0.3;
+    };
+    return sc;
+  }
+
+  function rebuildDungeon(sc){
+    clearGroup(sc.nodesGroup);
+    clearGroup(sc.edgesGroup);
+    sc.nodes.clear();
+    sc.edges.length = 0;
+    const m = run.map;
+    for (let r = 0; r < MAP_ROWS; r++){
+      for (let c = 0; c < MAP_COLS; c++){
+        const node = m.rows[r][c];
+        const p = posOf(r, c);
+        const color = NODE_COLORS[node.type] || 0x888888;
+        const group = new T.Group();
+        group.position.set(p.x, 0, p.z);
+        group.userData = { row:r, col:c, avail:false };
+        const ring = mesh(new T.TorusGeometry(0.31, 0.028, 8, 22), mat(color, { emissive:color, emissiveIntensity:0.4 }), 0, 0.02, 0);
+        ring.rotation.x = Math.PI / 2;
+        const gem = mesh(nodeGeo(node.type), mat(color, { emissive:color, emissiveIntensity:0.5, metalness:0.4 }), 0, 0.32, 0);
+        group.add(ring, gem);
+        sc.nodesGroup.add(group);
+        sc.nodes.set(r + ":" + c, { row:r, col:c, group, gem, ring, color, baseY:0.32 });
+      }
+    }
+    for (let r = 0; r < MAP_ROWS - 1; r++){
+      for (const node of m.rows[r]){
+        for (const c of node.edges){
+          const a = posOf(r, node.col), bb = posOf(r + 1, c);
+          const dx = bb.x - a.x, dz = bb.z - a.z;
+          const len = Math.hypot(dx, dz);
+          const m2 = mat(0x3a2d22);
+          const seg = mesh(new T.BoxGeometry(0.035, 0.02, len), m2, (a.x + bb.x) / 2, 0.02, (a.z + bb.z) / 2);
+          seg.rotation.y = Math.atan2(dx, dz);
+          sc.edgesGroup.add(seg);
+          sc.edges.push({ mesh: seg, src:[r, node.col], dst:[r + 1, c] });
+        }
+      }
+    }
+  }
+
+  function syncMap(){
+    if (!state.ready || !run || !run.map) return;
+    onScreen("dungeon");
+    const sc = scenes.dungeon;
+    if (!sc) return;
+    if (sc.mapRef !== run.map){
+      rebuildDungeon(sc);
+      sc.mapRef = run.map;
+    }
+    const m = run.map;
+    sc.nodes.forEach(n => {
+      const avail = isAvailable(n.row, n.col);
+      const here = m.pos && m.pos.row === n.row && m.pos.col === n.col;
+      const visited = m.visited.includes(n.row + ":" + n.col);
+      n.group.userData.avail = avail;
+      n.gem.material.emissiveIntensity = avail ? 1.2 : here ? 0.9 : visited ? 0.12 : 0.35;
+      n.gem.material.color.setHex(avail ? 0xffd166 : n.color);
+      n.gem.material.emissive.setHex(avail ? 0xffb020 : n.color);
+      n.ring.material.color.setHex(avail ? 0xffd166 : n.color);
+      n.ring.material.emissive.setHex(avail ? 0xffb020 : n.color);
+      n.ring.material.emissiveIntensity = avail ? 1.1 : 0.2;
+      n.gem.scale.setScalar(avail ? 1.18 : 1);
+    });
+    sc.edges.forEach(e => {
+      const seen = m.visited.includes(e.src[0] + ":" + e.src[1]);
+      e.mesh.material.color.setHex(seen ? 0xd8a544 : 0x3a2d22);
+      e.mesh.material.emissive = new T.Color(seen ? 0x6a5122 : 0x000000);
+    });
+    const p = m.pos ? posOf(m.pos.row, m.pos.col) : { x: 0, z: 3.7 };
+    sc.pawnTarget.set(p.x, 0, p.z);
+  }
+
+  // ================= COMBAT ARENA =================
+  function creature(e, index, count){
+    const g = new T.Group();
+    const h = hash(e.id + ":" + index);
+    const palette = [0xa5463a, 0x6f8f6a, 0x8a6aa5, 0x4a7c8f, 0xb08a3a];
+    const color = palette[h % palette.length];
+    const scale = clamp(0.75 + e.maxHp / 180, 0.75, 1.35) * (e.boss ? 1.5 : e.elite ? 1.2 : 1);
+    g.add(mesh(new T.IcosahedronGeometry(0.42, 0), mat(color, { emissive:color, emissiveIntensity:0.15 }), 0, 0.55, 0));
+    const eyeMat = mat(0xfff4d6, { emissive:0xfff4d6, emissiveIntensity:0.8 });
+    for (const dx of [-0.13, 0.13]){
+      g.add(mesh(new T.SphereGeometry(0.07, 8, 8), eyeMat, dx, 0.68, 0.34));
+      g.add(mesh(new T.SphereGeometry(0.03, 6, 6), mat(0x16110d), dx, 0.68, 0.4));
+    }
+    for (const dx of [-0.18, 0.18]) g.add(mesh(new T.CylinderGeometry(0.05, 0.07, 0.3, 5), mat(color), dx, 0.16, 0));
+    if (e.boss || e.elite){
+      for (const dx of [-0.16, 0.16]) g.add(mesh(new T.ConeGeometry(0.07, 0.3, 5), mat(0xe8d7b0), dx, 0.95, 0));
+    }
+    if (e.boss){
+      const crown = mesh(new T.TorusGeometry(0.28, 0.04, 6, 16), mat(0xd8a544, { metalness:0.8 }), 0, 1.02, 0);
+      crown.rotation.x = Math.PI / 2;
+      g.add(crown);
+    }
+    g.scale.setScalar(scale);
+    g.position.set((index - (count - 1) / 2) * 1.15, 0, 0);
+    g.userData = { baseX: g.position.x, hp: e.hp, maxHp: e.maxHp, dying: 0, hitT: 0, attackT: 0, phase: Math.random() * 6 };
+    return g;
+  }
+
+  function buildCombat(){
+    const b = base([0, 2.6, 5.4], [0, 0.9, 0]);
+    const root = new T.Group();
+    b.scene.add(root);
+    root.add(mesh(new T.CylinderGeometry(2.6, 3, 0.35, 24), mat(0x2a2018, { roughness:0.9 }), 0, -0.2, 0));
+    const ring = mesh(new T.TorusGeometry(2.2, 0.03, 8, 48), mat(0x6a5122, { emissive:0xd8a544, emissiveIntensity:0.6 }), 0, 0.01, 0);
+    ring.rotation.x = Math.PI / 2;
+    root.add(ring);
+
+    const sword = new T.Group();
+    const steel = mat(0xcfd6de, { metalness:0.85, roughness:0.25 });
+    sword.add(mesh(new T.BoxGeometry(0.1, 1.5, 0.02), steel, 0, 0.9, 0));
+    sword.add(mesh(new T.ConeGeometry(0.07, 0.25, 4), steel, 0, 1.75, 0));
+    sword.add(mesh(new T.BoxGeometry(0.5, 0.07, 0.07), mat(0xd8a544, { metalness:0.7 }), 0, 0.15, 0));
+    sword.add(mesh(new T.CylinderGeometry(0.05, 0.05, 0.4, 6), mat(0x4a2c1a), 0, -0.08, 0));
+    sword.add(mesh(new T.SphereGeometry(0.07, 8, 8), mat(0xd8a544), 0, -0.3, 0));
+    sword.position.set(0, 0.2, 1.7);
+    sword.rotation.set(0.1, 0, -0.35);
+    root.add(sword);
+
+    const enemiesGroup = new T.Group();
+    root.add(enemiesGroup);
+
+    const sc = Object.assign(b, { sword, enemiesGroup, enemies: new Map(), combatRef: null, slashT: 0, shakeT: 0 });
+    sc.update = (dt, t) => {
+      sc.enemies.forEach((g, i) => {
+        const u = g.userData;
+        if (u.dying > 0){
+          u.dying -= dt;
+          g.scale.multiplyScalar(Math.max(0.001, 1 - dt * 2.2));
+          g.position.y -= dt * 0.8;
+          g.rotation.z += dt * 3;
+          if (u.dying <= 0){ sc.enemiesGroup.remove(g); sc.enemies.delete(i); }
+          return;
+        }
+        g.position.y = Math.sin(t * 2 + u.phase) * 0.05;
+        g.rotation.y = Math.sin(t * 0.8 + u.phase) * 0.25;
+        if (u.hitT > 0){ u.hitT -= dt; g.position.x = u.baseX + Math.sin(u.hitT * 60) * 0.08; }
+        else g.position.x = u.baseX;
+        if (u.attackT > 0){ u.attackT -= dt; g.position.z = Math.min(0.6, u.attackT * 3); }
+        else g.position.z = 0;
+      });
+      if (sc.slashT > 0){
+        sc.slashT -= dt;
+        const k = 1 - sc.slashT / 0.3;
+        sc.sword.rotation.z = -0.35 - Math.sin(k * Math.PI) * 1.6;
+      } else {
+        sc.sword.rotation.z = -0.35 + Math.sin(t * 1.4) * 0.06;
+      }
+      sc.sword.position.y = 0.2 + Math.sin(t * 2) * 0.04;
+      if (sc.shakeT > 0){ sc.shakeT -= dt; sc.camera.position.x = Math.sin(t * 70) * 0.05; }
+      else sc.camera.position.x = 0;
+      sc.camera.lookAt(sc.look);
+    };
+    return sc;
+  }
+
+  function syncCombat(){
+    if (!state.ready || !combat) return;
+    onScreen("combat");
+    const sc = scenes.combat;
+    if (!sc) return;
+    if (sc.combatRef !== combat){
+      clearGroup(sc.enemiesGroup);
+      sc.enemies.clear();
+      sc.combatRef = combat;
+    }
+    combat.enemies.forEach((e, i) => {
+      if (sc.enemies.has(i) || e.hp <= 0) return;
+      const g = creature(e, i, combat.enemies.length);
+      sc.enemiesGroup.add(g);
+      sc.enemies.set(i, g);
+    });
+  }
+
+  // ================= SIEGE =================
+  function siegeCreature(m){
+    const g = new T.Group();
+    const boss = !!m.boss;
+    const color = m.healer ? 0x7fbf8a : m.armored ? 0x8a8f9a : boss ? 0xb3262b : 0xa5463a;
+    g.add(mesh(new T.IcosahedronGeometry(boss ? 0.38 : 0.24, 0), mat(color, { emissive:color, emissiveIntensity:0.2 }), 0, boss ? 0.45 : 0.3, 0));
+    const eyeMat = mat(0xfff4d6, { emissive:0xfff4d6, emissiveIntensity:0.8 });
+    for (const dx of [-0.08, 0.08]) g.add(mesh(new T.SphereGeometry(boss ? 0.05 : 0.035, 6, 6), eyeMat, dx, boss ? 0.5 : 0.34, 0.2));
+    if (boss) g.add(mesh(new T.ConeGeometry(0.1, 0.3, 5), mat(0xd8a544), 0, 0.85, 0));
+    if (m.armored) g.add(mesh(new T.SphereGeometry(0.3, 8, 8), mat(0x6a7078, { metalness:0.8, roughness:0.3, transparent:true, opacity:0.5 }), 0, 0.32, 0));
+    return g;
+  }
+
+  function buildSiege(){
+    const b = base([0, 4.2, 7.2], [0, 0.4, 0]);
+    const root = new T.Group();
+    b.scene.add(root);
+    root.add(mesh(new T.BoxGeometry(8.4, 0.2, 4.4), mat(0x241a13), 0, -0.1, 0));
+    for (const z of [-1.3, 0, 1.3]) root.add(mesh(new T.BoxGeometry(7.6, 0.04, 0.7), mat(0x32251b), 0, 0.01, z));
+
+    const core = mesh(new T.IcosahedronGeometry(0.45, 0),
+      new T.MeshStandardMaterial({ color:0x8fd8ff, emissive:0x3fa9d0, emissiveIntensity:1.2, roughness:0.15, metalness:0.6 }), -3.7, 0.7, 0);
+    root.add(core);
+    root.add(mesh(new T.CylinderGeometry(0.3, 0.42, 0.5, 6), mat(0x4a3520), -3.7, 0.25, 0));
+
+    const towers = [];
+    for (const z of [-1.3, 0, 1.3]){
+      const g = new T.Group();
+      g.position.set(-2.9, 0, z);
+      g.add(mesh(new T.CylinderGeometry(0.14, 0.2, 0.9, 6), mat(0x7d6a4f), 0, 0.45, 0));
+      g.add(mesh(new T.ConeGeometry(0.24, 0.5, 6), mat(0x8f1d22), 0, 1.15, 0));
+      root.add(g);
+      towers.push(g);
+    }
+    const mage = new T.Group();
+    mage.position.set(-2.1, 0, 0);
+    mage.add(mesh(new T.CylinderGeometry(0.12, 0.18, 1.4, 6), mat(0x5a4a6a), 0, 0.7, 0));
+    mage.add(mesh(new T.SphereGeometry(0.16, 8, 8),
+      new T.MeshStandardMaterial({ color:0xb08aff, emissive:0x6a3fd0, emissiveIntensity:1.6 }), 0, 1.55, 0));
+    root.add(mage);
+
+    const monsterGroup = new T.Group();
+    const effectsGroup = new T.Group();
+    root.add(monsterGroup, effectsGroup);
+
+    const sc = Object.assign(b, {
+      core, towers, mage, monsterGroup, effectsGroup,
+      monsters: new Map(), projectiles: [], particles: [], shakeT: 0
+    });
+    sc.update = (dt, t) => {
+      sc.projectiles = sc.projectiles.filter(p => {
+        p.t += dt / 0.18;
+        const k = Math.min(1, p.t);
+        p.mesh.position.lerpVectors(p.from, p.to, k);
+        p.mesh.position.y += Math.sin(k * Math.PI) * 0.3;
+        if (p.t >= 1){ sc.effectsGroup.remove(p.mesh); disposeTree(p.mesh); return false; }
+        return true;
+      });
+      sc.particles = sc.particles.filter(p => {
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.vel.y -= dt * 2;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life / p.max));
+        if (p.life <= 0){ sc.effectsGroup.remove(p.mesh); disposeTree(p.mesh); return false; }
+        return true;
+      });
+      sc.mage.children[1].scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+      sc.towers.forEach((g, i) => { g.rotation.y = Math.sin(t + i) * 0.15; });
+      sc.core.rotation.y += dt * 0.6;
+      if (sc.shakeT > 0){ sc.shakeT -= dt; sc.camera.position.x = Math.sin(t * 80) * 0.06; }
+      else sc.camera.position.x = 0;
+      sc.camera.lookAt(sc.look);
+    };
+    return sc;
+  }
+
+  const LANE_Z = [-1.3, 0, 1.3];
+  const siegeX = m => -3.2 + (Math.max(0, m.x) / 100) * 6.2;
+
+  function syncSiege(){
+    if (!state.ready || !siege) return;
+    onScreen("siege");
+    const sc = scenes.siege;
+    if (!sc) return;
+    const ids = new Set();
+    for (const m of siege.monsters){
+      ids.add(m.id);
+      let g = sc.monsters.get(m.id);
+      if (!g){
+        g = siegeCreature(m);
+        g.rotation.y = -Math.PI / 2;
+        sc.monsterGroup.add(g);
+        sc.monsters.set(m.id, g);
+      }
+      g.position.set(siegeX(m), 0, LANE_Z[m.lane] || 0);
+    }
+    for (const [id, g] of [...sc.monsters]){
+      if (!ids.has(id)){ sc.monsterGroup.remove(g); disposeTree(g); sc.monsters.delete(id); }
+    }
+    const ratio = clamp(siege.core / siege.coreMax, 0, 1);
+    sc.core.material.color.setHSL(0.55 * ratio, 0.75, 0.6);
+    sc.core.material.emissive.setHSL(0.55 * ratio, 0.8, 0.45);
+    sc.core.scale.setScalar(0.85 + ratio * 0.3 + Math.sin(state.time * 3) * 0.03);
+  }
+
+  function siegeShot(lane){
+    if (!state.ready) return;
+    const sc = scenes.siege;
+    if (!sc) return;
+    const from = new T.Vector3(-2.9, 1.2, LANE_Z[lane] || 0);
+    const target = frontmost(lane);
+    const to = target ? new T.Vector3(siegeX(target), 0.35, LANE_Z[lane] || 0) : new T.Vector3(-1, 0.3, LANE_Z[lane] || 0);
+    const p = mesh(new T.SphereGeometry(0.05, 6, 6),
+      new T.MeshStandardMaterial({ color:0xffe3a0, emissive:0xffb020, emissiveIntensity:2 }), from.x, from.y, from.z);
+    sc.effectsGroup.add(p);
+    sc.projectiles.push({ mesh:p, from, to, t:0 });
+  }
+
+  function siegeMage(){
+    if (!state.ready) return;
+    const sc = scenes.siege;
+    if (!sc) return;
+    const ring = mesh(new T.TorusGeometry(0.2, 0.03, 6, 24),
+      new T.MeshStandardMaterial({ color:0xb08aff, emissive:0x6a3fd0, emissiveIntensity:1.5, transparent:true }), -2.1, 1.55, 0);
+    ring.rotation.x = Math.PI / 2;
+    sc.effectsGroup.add(ring);
+    sc.particles.push({ mesh: ring, vel: new T.Vector3(0, 0.2, 0), life: 0.5, max: 0.5 });
+  }
+
+  function siegeKill(m){
+    if (!state.ready) return;
+    const sc = scenes.siege;
+    if (!sc) return;
+    const x = siegeX(m), z = LANE_Z[m.lane] || 0;
+    for (let i = 0; i < 8; i++){
+      const p = mesh(new T.SphereGeometry(0.05, 5, 5),
+        new T.MeshStandardMaterial({ color:m.boss ? 0xff8a3d : 0xd94a35, emissive:0xb3262b, emissiveIntensity:1.2 }), x, 0.4, z);
+      sc.effectsGroup.add(p);
+      sc.particles.push({ mesh:p, vel: new T.Vector3((Math.random() - 0.5) * 1.8, 0.8 + Math.random(), (Math.random() - 0.5) * 1.8), life: 0.5, max: 0.5 });
+    }
+  }
+
+  function siegeCoreHit(){
+    if (!state.ready) return;
+    const sc = scenes.siege;
+    if (!sc) return;
+    sc.shakeT = 0.25;
+    sc.core.material.emissiveIntensity = 3;
+    setTimeout(() => { if (sc.core) sc.core.material.emissiveIntensity = 1.2; }, 120);
+  }
+
+  // ================= pointer interaction (dungeon) =================
+  function raycastNode(ev){
+    const sc = scenes.dungeon;
+    if (!sc || state.active !== "dungeon" || !canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const ndc = new T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(ndc, sc.camera);
+    const hits = ray.intersectObjects(sc.nodesGroup.children, true);
+    for (const hit of hits){
+      let o = hit.object;
+      while (o && !(o.userData && o.userData.row !== undefined)) o = o.parent;
+      if (o && o.userData.avail) return o.userData;
+    }
+    return null;
+  }
+  function onPointer(ev){
+    const node = raycastNode(ev);
+    if (node) enterNode(node.row, node.col);
+  }
+  function onPointerMove(ev){
+    if (!canvas) return;
+    canvas.style.cursor = raycastNode(ev) ? "pointer" : "default";
+  }
+
+  // ================= public API =================
+  const builders = { bastion: buildBastion, dungeon: buildDungeon, combat: buildCombat, siege: buildSiege };
+
+  init();
+  if (state.ready && typeof currentScreen !== "undefined") onScreen(currentScreen);
+  // Re-render once FX exists so the map switches to its compact list mode.
+  setTimeout(() => {
+    if (state.ready && typeof run !== "undefined" && run && currentScreen === "dungeon") renderDungeon();
+  }, 0);
+
+  return {
+    get ready(){ return state.ready; },
+    onScreen, syncMap, syncCombat, syncSiege,
+    onEnemyHit(e, dmg){
+      const sc = scenes.combat;
+      if (!sc || !combat) return;
+      const g = sc.enemies.get(combat.enemies.indexOf(e));
+      if (!g) return;
+      g.userData.hitT = 0.3;
+      floatText("-" + dmg, "bad", worldOf(g), sc);
+    },
+    onEnemyDeath(e){
+      const sc = scenes.combat;
+      if (!sc || !combat) return;
+      const g = sc.enemies.get(combat.enemies.indexOf(e));
+      if (g && g.userData.dying <= 0) g.userData.dying = 0.6;
+    },
+    onEnemyAttack(e){
+      const sc = scenes.combat;
+      if (!sc || !combat) return;
+      const g = sc.enemies.get(combat.enemies.indexOf(e));
+      if (g) g.userData.attackT = 0.25;
+    },
+    onHeroHit(dmg){
+      const sc = scenes.combat;
+      if (!sc) return;
+      sc.shakeT = 0.3;
+      if (dmg > 0) floatText("-" + dmg, "hero");
+    },
+    slash(){
+      const sc = scenes.combat;
+      if (sc) sc.slashT = 0.3;
+    },
+    onCombatEnd(won){
+      const sc = scenes.combat;
+      if (!sc) return;
+      if (won) sc.enemies.forEach(g => { g.userData.dying = Math.max(g.userData.dying, 0.6); });
+      else { sc.shakeT = 0.6; sc.sword.rotation.z = 1.2; }
+    },
+    onSiegeStart(){ onScreen("siege"); }
+  };
+})();
 </script>
 </body>
 </html>

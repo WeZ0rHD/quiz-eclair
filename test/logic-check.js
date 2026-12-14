@@ -4,15 +4,16 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const js = html.match(/<script id="game">([\s\S]*?)<\/script>/)[1];
+const fxJs = html.match(/<script id="fx">([\s\S]*?)<\/script>/)[1];
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const tools = fs.readFileSync(path.join(root, "tools", "make-icons.js"), "utf8");
 
 let problems = 0;
 const fail = (msg) => { console.log("FAIL:", msg); problems++; };
 
-// 1) syntax of the game, the service worker and the icon generator
-for (const [name, src] of [["index.html script", js], ["sw.js", sw], ["tools/make-icons.js", tools]]) {
+// 1) syntax of the game, the 3D layer, the service worker and the icon generator
+for (const [name, src] of [["index.html script", js], ["3D layer", fxJs], ["sw.js", sw], ["tools/make-icons.js", tools]]) {
   try { new Function(src); } catch (e) { fail(name + " syntax: " + e.message); }
 }
 
@@ -125,12 +126,13 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v6"/.test(sw)) fail("service worker cache not bumped to v6");
+if (!/const CACHE = "quiz-eclair-v7"/.test(sw)) fail("service worker cache not bumped to v7");
 
-// 12) payload budget
-const total = ["index.html", "sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
+// 12) payload budget (Three.js is vendored for the 3D layer)
+if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");
+const total = ["index.html", "sw.js", "manifest.webmanifest", "vendor/three.min.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
   .reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-if (total > 300000) fail("payload too big: " + total + " bytes (budget 300000)");
+if (total > 900000) fail("payload too big: " + total + " bytes (budget 900000)");
 
 console.log(problems
   ? "FAIL (" + problems + " problems)"

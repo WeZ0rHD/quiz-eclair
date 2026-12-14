@@ -1,11 +1,12 @@
 // Offline cache for Quiz Éclair. Bump CACHE when shipping new files.
 // Navigations are network-first so a new deploy is picked up immediately;
 // static assets are cache-first and refreshed in the background.
-const CACHE = "quiz-eclair-v6";
+const CACHE = "quiz-eclair-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./vendor/three.min.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./og-image.png"

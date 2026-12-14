@@ -22,5 +22,9 @@ V6-4,Jeu,Evenements rigides (switch procedural),Corrigé+Testé,Moyenne,"EVENTS 
 V6-5,Produit,Pas de suivi long terme,Corrigé+Testé,Moyenne,"succes, ascension, stats",Retention faible,10 succes + ascension + reglages,V5
 V6-6,Donnees,Sauvegarde v1 incompatible avec la V6,Corrigé+Testé,Profonde,"migrateSave",Perte de progression inacceptable,Migration v1->v2 conservee et testee,V5
 V6-7,Jeu,Siege trop simple,Corrigé,Moyenne,"monstres blindes/soigneurs, siegeBoost",Variete faible,Enrichissement du tower defense,V5
+V7-1,Design,Aucune 3D ni animation dans le produit,Corrigé+Testé,Profonde,"index.html script id=fx, vendor/three.min.js",Demande explicite de l'utilisateur,Couche Three.js (bastion/carte/combat/siege) + animations,V6-1
+V7-2,Jeu,Carte 3D non interactive,Corrigé+Testé,Moyenne,"raycaster sur les noeuds disponibles",3D decorative seulement,Clic sur joyau -> enterNode,
+V7-3,Produit,Pas de consultation du contenu,Corrigé,Moyenne,"openCodex par onglets",Contenu invisible,Codex complet,
+V7-4,Qualite,Tests d'integration perdus au redemarrage,Corrigé,Moyenne,"test/smoke.js versionne",Risque de perte,Test d'integration dans le depot,
 
 

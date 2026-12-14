@@ -28,6 +28,8 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 ## Détails
 
 - ~30 cartes, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 10 succès.
+- **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
+- **Codex** : cartes, reliques, potions, ennemis et succès consultables.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
 - Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
 - Ascension : la difficulté maximale atteinte augmente avec les paliers conquis (ennemis plus résistants).
@@ -51,4 +53,10 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 npm test
 ```
 
-Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; intégrité des données de jeu ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
+Zéro dépendance : syntaxe du jeu, de la couche 3D, du service worker et du générateur d'icônes ; intégrité des données de jeu ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
+
+```
+npm i jsdom --no-save && npm run smoke
+```
+
+Parcours complet en simulateur DOM : héros, carte, combat, boutique, événement, phase de boss, reprise après rechargement, siège, migration de sauvegarde.

@@ -1,6 +1,24 @@
-# Checkpoint audit — Quiz Éclair v6.0.0 (2026-12-14, BASTION « Sang & Serment »)
+# Checkpoint audit — Quiz Éclair v7.0.0 (2026-12-14, BASTION 3D)
 
-## V6 (retour : « trop basique, montre tes compétences sur une vraie app »)
+## V7 (retour : « je veux du 3D, des animations, du design, une vraie application »)
+
+- **Three.js r149 vendorisé** (`vendor/three.min.js`, 608 Ko, hors-ligne via le SW) :
+  couche 3D optionnelle, isolée dans `<script id="fx">`, branchée par un helper
+  défensif `fx(...)` ; le jeu reste jouable si WebGL est indisponible.
+- **Carte de donjon 3D cliquable** (raycasting) : joyaux par type de salle,
+  arêtes, chemin parcouru, pion du héros animé ; liste compacte en dessous.
+- **Arène de combat 3D** : créatures low-poly par ennemi, oscillation, impact,
+  riposte, mort en dissolution, épée animée ; nombres de dégâts flottants.
+- **Siège 3D** : voies, monstres qui avancent, tours et spire de mage,
+  projectiles, particules de mort, cristal de noyau coloré par ses PV, secousses.
+- **Bastion 3D ambiant** : îlot, donjon, tours, torches animées, cristaux en orbite.
+- **Interfaces** : Codex (cartes/reliques/potions/ennemis/succès), inclinaison 3D
+  des cartes au survol, réglage « réduire les animations » respecté par la 3D.
+- **Tests** : le test d'intégration est maintenant versionné (`test/smoke.js`) ;
+  le check de logique extrait les scripts par id, vérifie la syntaxe de la couche 3D
+  et le budget de payload avec Three.js.
+
+## V6 (retour : « trop basique »)
 
 - **Carte de donjon ramifiée (DAG)** 7×4 générée par palier, arêtes SVG, chemin parcouru,
   nœuds disponibles ; remplace les deux portes aléatoires.
@@ -34,7 +52,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v6.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v7.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)
