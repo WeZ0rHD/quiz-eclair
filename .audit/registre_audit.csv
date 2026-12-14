@@ -1,0 +1,12 @@
+ID,Zone,Element,Statut,Profondeur,Preuves,Verdict,Action,Dependances
+A1,UX,Ecran resultat rogne haut/bas si contenu trop haut,Corrigé+Testé,Profonde,"index.html #result justify-content:center + overflow-y:auto (capture 390x844: boutons bas coupes)",Bug flexbox classique,justify-content:flex-start + .result-card margin:auto 0,width:100%,A6
+A2,UX,Ecran accueil rogne sur petit haut,Corrigé+Testé,Profonde,"index.html #home justify-content:space-between + overflow-y:auto",Bug flexbox classique,justify-content:flex-start (marge auto des actions conservee),A6
+A3,PWA,Service worker cache-first servait une ancienne page indefiniment,Corrigé+Testé,Profonde,"sw.js v1: caches.match avant fetch pour toute requete",Defaut de fraicheur,navigations network-first + cache v2 + assets stale-while-revalidate,A8
+A4,Code,genCode() pouvait produire un code de moins de 4 caracteres,Corrigé+Testé,Moyenne,"Math.random().toString(36).slice(2,8) sans longueur garantie; launchCode exige >=4",Bug rare mais bloquant,alphabet 36 caracteres tire 6 fois + test 2000 codes,
+A5,Contenu,5 en enigmes ambiguës (Spotify/Tour de France/Apollo 11/Amazon/Shrek),Corrigé,Moyenne,"index.html lignes POOL: 🎧🎵 / 🚴🏆 / 🚀🌕 / 🛒📦 / 🧅🐴",Distracteurs aussi plausibles que la reponse,emojis precisés (couleur/logo/casque jaune/empreintes/as de Amazon/ane), 
+A6,Produit,Accueil: grand vide central sans explication du jeu,Corrigé+Testé,Moyenne,"capture accueil 390x844",Onboarding absent,pillule exemple 🪄👦⚡ → Harry Potter,
+A7,Accessibilite,Score et vies non annonces aux lecteurs d'ecran,Corrigé,Legere,"index.html .score-col sans aria-live",Manque mineur,aria-live=polite sur score + aria-label Vies restantes,
+A8,Hygiene,Pas de licence ni scripts npm; tests limites au pool,Corrigé+Testé,Moyenne,"inventaire racine",Dette prod pour usage interne,LICENSE MIT + package.json (test/icons) + logic-check etendu (manifest/meta/icones/payload/marqueurs),
+X1,Produit,Classement en ligne,Hors perimetre interne,Moyenne,"objectif: usage interne; records locaux deja presents",Backend disproportionne,Non applicable: records et codes de defi locaux suffisent,A8
+X2,Produit,Analytics,Refuse volontairement,Legere,"aucune donnee ne quitte l'appareil (localStorage uniquement)",Coherent avec la promesse produit,Aucun tracker ajoute,
+X3,Produit,Version anglaise,Hors perimetre interne,Legere,"public interne francophone vise",Traduction = nouveau contenu a curer,Non applicable pour cette version,A5

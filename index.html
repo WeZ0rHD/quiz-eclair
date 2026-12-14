@@ -52,7 +52,16 @@ button{font-family:inherit;touch-action:manipulation}
 @keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- home ---------- */
-#home{justify-content:space-between;text-align:center;padding-top:5vh;overflow-y:auto}
+#home{justify-content:flex-start;text-align:center;padding-top:5vh;overflow-y:auto}
+.example-line{
+  margin-top:18px;font-size:14px;color:#94a3b8;
+  display:inline-flex;flex-wrap:wrap;justify-content:center;max-width:100%;
+  align-items:center;gap:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  border-radius:999px;padding:8px 14px;
+}
+.example-line .ex-emoji{font-size:18px;letter-spacing:.05em}
+.example-line b{color:#e7ecf5;font-weight:600}
 .logo-bolt{font-size:72px;line-height:1;filter:drop-shadow(0 0 24px rgba(250,204,21,.45));animation:float 3s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-8px) rotate(-3deg)}}
 h1{font-size:42px;font-weight:800;letter-spacing:-.02em;margin-top:10px}
@@ -180,11 +189,11 @@ h1{font-size:42px;font-weight:800;letter-spacing:-.02em;margin-top:10px}
 @media (hover:hover){.answer:not(:disabled):hover{border-color:rgba(255,255,255,.2)}}
 
 /* ---------- result ---------- */
-#result{justify-content:center;text-align:center;overflow-y:auto}
-.result-card{display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
-.medal{font-size:64px;line-height:1.2;animation:emojiIn .4s ease}
+#result{justify-content:flex-start;text-align:center;overflow-y:auto}
+.result-card{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;width:100%;margin:auto 0}
+.medal{font-size:52px;line-height:1.2;animation:emojiIn .4s ease}
 h2{font-size:26px}
-.big-score{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.big-score{font-size:48px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .big-score small{font-size:18px;color:#94a3b8;font-weight:600;margin-left:4px}
 .record-line{font-size:14px;color:#94a3b8;min-height:20px}
 .record-line.new{color:#facc15;font-weight:700}
@@ -205,7 +214,7 @@ h2{font-size:26px}
   font-size:11px;text-transform:uppercase;letter-spacing:.08em;
   color:#94a3b8;margin-bottom:6px;
 }
-.missed ul{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto}
+.missed ul{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:96px;overflow-y:auto}
 .missed li{display:flex;gap:8px;align-items:baseline;color:#cbd5e1}
 .missed .m-emoji{flex:none}
 .missed .m-arrow{color:#64748b}
@@ -245,6 +254,7 @@ h2{font-size:26px}
       <div class="logo-bolt">⚡</div>
       <h1>Quiz <span class="grad">Éclair</span></h1>
       <p class="tagline">Des énigmes d'emojis, un chrono,<br>un score à partager.</p>
+      <p><span class="example-line">Exemple : <span class="ex-emoji">🪄👦⚡</span> → <b>Harry Potter</b></span></p>
     </div>
 
     <div class="home-actions">
@@ -281,9 +291,9 @@ h2{font-size:26px}
     <header class="game-head">
       <button id="btnQuit" class="icon-btn" aria-label="Quitter la partie">✕</button>
       <div class="dots" id="dots"></div>
-      <div class="score-col">
+      <div class="score-col" aria-live="polite">
         <div class="score" id="score">0</div>
-        <div class="lives" id="lives" hidden>❤️❤️❤️</div>
+        <div class="lives" id="lives" aria-label="Vies restantes" hidden>❤️❤️❤️</div>
       </div>
     </header>
     <div class="card" id="card">
@@ -359,7 +369,7 @@ const POOL = [
   { e:"🟡🐚", a:"Shell", o:["Total","BP","Esso"] },
   { e:"🐎🏎️", a:"Ferrari", o:["Porsche","Lamborghini","McLaren"] },
   { e:"☕🧜‍♀️", a:"Starbucks", o:["Costa","Tim Hortons","Columbus Café"] },
-  { e:"🎧🎵", a:"Spotify", o:["Deezer","Apple Music","SoundCloud"] },
+  { e:"🎧🎵🟢", a:"Spotify", o:["Deezer","Apple Music","SoundCloud"] },
   { e:"🍄👨‍🔧", a:"Super Mario", o:["Sonic","Zelda","Kirby"] },
   { e:"🦊🌐", a:"Firefox", o:["Chrome","Safari","Edge"] },
   { e:"🌞👑", a:"Le Roi-Soleil", o:["Napoléon","Louis XV","Charlemagne"] },
@@ -373,7 +383,7 @@ const POOL = [
   { e:"🦊🍇", a:"Le Renard et les raisins", o:["Le Corbeau et le Renard","Le Petit Prince","Zootopie"] },
   { e:"🐺🐑😭", a:"Le garçon qui criait au loup", o:["Pierre et le loup","Les Trois Petits Cochons","Le Loup et l'Agneau"] },
   { e:"🎃👻🍬", a:"Halloween", o:["Le carnaval","Noël","Pâques"] },
-  { e:"🚀🌕", a:"Apollo 11", o:["SpaceX","Interstellar","Star Wars"] },
+  { e:"🌕👣🚀", a:"Apollo 11", o:["SpaceX","Interstellar","Star Wars"] },
   { e:"🧛‍♂️🦇🌙", a:"Dracula", o:["Twilight","Frankenstein","Buffy"] },
   { e:"🐉🔥🏰", a:"Game of Thrones", o:["Le Seigneur des anneaux","The Witcher","Vikings"] },
   { e:"🪄🎩🐇", a:"Un magicien", o:["Un clown","Un ventriloque","Un mime"] },
@@ -386,7 +396,7 @@ const POOL = [
   { e:"🕵️‍♂️🔍🎩", a:"Sherlock Holmes", o:["Hercule Poirot","James Bond","Batman"] },
   { e:"🟩⬛🟨", a:"Wordle", o:["Scrabble","Sudoku","Mots croisés"] },
   { e:"♟️👑", a:"Les échecs", o:["Les dames","Le poker","La belote"] },
-  { e:"🚴🏆", a:"Le Tour de France", o:["Paris-Roubaix","Le Giro","La Vuelta"] },
+  { e:"🚴💛🏆", a:"Le Tour de France", o:["Paris-Roubaix","Le Giro","La Vuelta"] },
   { e:"⚽🌍🏆", a:"La Coupe du monde", o:["Les JO","La Ligue des champions","Roland-Garros"] },
   { e:"🎾🇫🇷", a:"Roland-Garros", o:["Wimbledon","L'US Open","L'Open d'Australie"] },
   { e:"🥋🐼", a:"Kung Fu Panda", o:["Zootopie","Mulan","Karaté Kid"] },
@@ -406,13 +416,13 @@ const POOL = [
   { e:"🟦🟨🟪", a:"Tetris", o:["Puyo Puyo","2048","Minecraft"] },
   { e:"⛏️🧱", a:"Minecraft", o:["Roblox","Fortnite","Terraria"] },
   { e:"🪂🔫🏗️", a:"Fortnite", o:["Apex Legends","PUBG","Roblox"] },
-  { e:"🧅🐴", a:"Shrek", o:["La Belle et la Bête","Le Grinch","Monstres & Cie"] },
+  { e:"🧅🟢🫏", a:"Shrek", o:["La Belle et la Bête","Le Grinch","Monstres & Cie"] },
   { e:"🟢👁️", a:"Monstres & Cie", o:["Shrek","1001 pattes","Bob l'éponge"] },
   { e:"🥤🔴", a:"Coca-Cola", o:["Pepsi","Fanta","Dr Pepper"] },
   { e:"🐮🟣", a:"Milka", o:["Kinder","Lindt","Poulain"] },
   { e:"🐻🍬", a:"Haribo", o:["Lutti","Chupa Chups","Carambar"] },
   { e:"🍫🥚🧸", a:"Kinder Surprise", o:["Ferrero Rocher","Milka","Toblerone"] },
-  { e:"🛒📦", a:"Amazon", o:["eBay","AliExpress","Cdiscount"] },
+  { e:"🅰️➡️📦", a:"Amazon", o:["eBay","AliExpress","Cdiscount"] },
   { e:"🚗⚡", a:"Tesla", o:["Toyota","Renault","Ferrari"] },
   { e:"🟡⚡", a:"Pikachu", o:["Sonic","Mario","Kirby"] },
   { e:"⚪🔴", a:"Une Pokéball", o:["Une tomate mozzarella","Un yin-yang","Une balle de golf"] },
@@ -496,7 +506,10 @@ function shuffle(arr, rnd = Math.random){
   return a;
 }
 function genCode(){
-  return Math.random().toString(36).slice(2, 8).toUpperCase();
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return code;
 }
 
 // ---------- rounds ----------

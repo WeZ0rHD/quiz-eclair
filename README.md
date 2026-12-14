@@ -38,13 +38,15 @@ Deux types, mélangés :
 - `index.html` : tout le jeu (HTML/CSS/JS).
 - `manifest.webmanifest` + `sw.js` : PWA (installation + hors-ligne une fois hébergé).
 - `icons/` : icônes PWA ; `og-image.png` : aperçu des liens partagés.
-- `tools/make-icons.js` : regénère icônes et image OG (`node tools/make-icons.js`).
-- `test/logic-check.js` : contrôles du pool et du tirage des manches.
+- `tools/make-icons.js` : regénère icônes et image OG (`npm run icons`).
+- `test/logic-check.js` : contrôles du pool, du tirage, des codes, des meta et des icônes.
+- `package.json` : scripts `npm test` / `npm run icons` (zéro dépendance). `LICENSE` : MIT.
+- `.audit/` : registre et checkpoint de l'audit interne.
 
 ## Vérifier
 
 ```
-node test/logic-check.js
+npm test
 ```
 
-Zéro dépendance : contrôle la syntaxe, le pool d'énigmes, le tirage déterministe des manches et les ids du DOM.
+Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; pool d'énigmes ; tirage déterministe des manches ; format des codes ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
