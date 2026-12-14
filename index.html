@@ -266,6 +266,96 @@ h2{font-size:26px}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+/* ============ V4 THEME — poster papier/encre, zéro dégradé/glow/glass ============ */
+:root{--ink:#16130e;--paper:#f5efe1;--card:#fffdf4;--accent:#ff4a1c;--sun:#ffc700;--ok:#009e6b;--ko:#e8321e;--mut:#6b6454}
+html{background:var(--paper)}
+body{background:var(--paper);color:var(--ink)}
+body::before{
+  background-image:radial-gradient(rgba(22,19,14,.13) 1.2px, transparent 1.3px);
+  background-size:22px 22px;
+}
+::selection{background:var(--sun)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1,h2,.big-score,.blitz-target,.blitz-time{
+  font-family:"Arial Black","Segoe UI",system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.02em;
+}
+h1{font-size:52px;line-height:.95}
+.grad{
+  background:var(--sun);color:var(--ink);-webkit-text-fill-color:var(--ink);
+  padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  box-shadow:5px 5px 0 var(--ink);
+}
+.logo-bolt{
+  display:inline-block;font-size:40px;background:var(--sun);border:2px solid var(--ink);
+  box-shadow:5px 5px 0 var(--ink);padding:6px 12px;transform:rotate(-4deg);
+  filter:none;border-radius:10px;
+}
+.tagline,.best,.prompt,.manche,.blitz-cat,.record-line,.result-sub,.btn-text small,.missed-title{color:var(--mut)}
+.best strong{color:var(--accent)}
+.ticker{
+  border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);
+  background:var(--ink);color:var(--paper);overflow:hidden;white-space:nowrap;
+  font-weight:800;font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  padding:8px 0;margin-top:20px;
+}
+.ticker-track{display:inline-block;animation:tickmove 20s linear infinite}
+@keyframes tickmove{to{transform:translateX(-50%)}}
+.btn{
+  background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:14px;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .08s ease,box-shadow .08s ease;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:5px 5px 0 var(--ink)}
+.btn.primary:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.btn.primary .btn-text small{color:rgba(255,255,255,.85)}
+.chip{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);font-weight:700}
+.chip.solid{background:var(--accent);color:#fff}
+.chip.static{color:var(--mut);box-shadow:none;border-color:rgba(22,19,14,.35)}
+.icon-btn{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink)}
+.timer{border:2px solid var(--ink);background:var(--card);height:14px}
+.timer-bar{background:var(--accent)}
+.timer-bar.warn{background:var(--sun)}
+.timer-bar.danger{background:var(--ko)}
+.answer{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+.answer:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.answer .num{background:var(--ink);color:var(--sun)}
+.answer.good{background:var(--ok);color:#fff}
+.answer.bad{background:var(--ko);color:#fff}
+.dot{background:var(--card);border:1.5px solid var(--ink)}
+.dot.now{background:var(--accent)}
+.dot.good{background:var(--ok)}
+.dot.bad{background:var(--ko)}
+.streak{color:var(--accent)}
+.score.pop{color:var(--accent)}
+.blitz-target{font-size:64px;text-transform:none;letter-spacing:0}
+.blitz-time.warn{color:var(--accent)}
+.blitz-time.danger{color:var(--ko)}
+.blitz-combo{color:var(--accent)}
+.tile{
+  background:#fff;border:2px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 var(--ink);font-size:38px;
+}
+.tile:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.tile.good{background:var(--ok)}
+.tile.bad{background:var(--ko)}
+.grid .g{background:#d9f2e4;border:2px solid var(--ok)}
+.grid .b{background:#ffe3de;border:2px solid var(--ko);opacity:1}
+.missed{background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.missed li{color:var(--ink)}
+.missed .m-arrow{color:var(--mut)}
+.missed b{color:var(--ink)}
+.record-line.new{color:var(--accent)}
+.toast{background:var(--ink);color:var(--paper);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--accent)}
+.pts{color:var(--accent);text-shadow:none}
+.example-line{background:var(--card);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);color:var(--mut)}
+.example-line b{color:var(--ink)}
+@media (hover:hover){
+  .btn.ghost:hover{background:#fff}
+  .chip:hover{color:var(--ink)}
+  .answer:not(:disabled):hover{border-color:var(--ink)}
+  .tile:not(:disabled):hover{border-color:var(--ink)}
+}
 </style>
 </head>
 <body>
@@ -276,8 +366,9 @@ h2{font-size:26px}
     <div class="home-top">
       <div class="logo-bolt">⚡</div>
       <h1>Quiz <span class="grad">Éclair</span></h1>
-      <p class="tagline">30 secondes pour tracer.<br>Vise juste, enchaîne les combos.</p>
+      <p class="tagline">30 secondes. Des emojis.<br>Zéro pitié pour les approximations.</p>
       <p><span class="example-line">Exemple : touche <span class="ex-emoji">🍕</span> parmi les leurres</span></p>
+      <div class="ticker"><span class="ticker-track">30 secondes ◆ vise juste ◆ combos ×5 ◆ erreur = −2 s ◆ 4×4 expert ◆ &nbsp;30 secondes ◆ vise juste ◆ combos ×5 ◆ erreur = −2 s ◆ 4×4 expert ◆ &nbsp;</span></div>
     </div>
 
     <div class="home-actions">
@@ -299,6 +390,7 @@ h2{font-size:26px}
       </button>
 
       <p class="best">🏆 Meilleur blitz : <strong id="bestBlitzVal">0</strong> · Quiz : <strong id="bestVal">0</strong></p>
+      <p class="best" id="blitzHistory" hidden></p>
       <p class="best" id="dayStreak" hidden>🔥 <strong id="streakVal">0</strong> jours d'affilée</p>
     </div>
 
@@ -505,6 +597,7 @@ const LIVES = 3;
 const BLITZ_MS = 30000;
 const LS_BEST = "qe_best";
 const LS_BEST_BLITZ = "qe_best_blitz";
+const LS_BLITZ_HISTORY = "qe_blitz_history";
 const LS_BEST_SURVIVAL = "qe_best_survival";
 const LS_SOUND = "qe_sound";
 const LS_STREAK = "qe_daily_streak";
@@ -1064,6 +1157,9 @@ function endBlitz(){
   const newRecord = score > prevBest;
   if (newRecord) store(LS_BEST_BLITZ, score);
   $("#bestBlitzVal").textContent = fmt(load(LS_BEST_BLITZ, 0));
+  const hist = load(LS_BLITZ_HISTORY, []);
+  if (Array.isArray(hist)) { hist.unshift(score); store(LS_BLITZ_HISTORY, hist.slice(0, 5)); }
+  renderBlitzHistory();
 
   const medal = score >= 5000 ? "🏆" : score >= 3500 ? "🔥" : score >= 2200 ? "⚡" : score >= 1200 ? "🙂" : "🫠";
   const title = score >= 5000 ? "Légendaire !" : score >= 3500 ? "En feu !" : score >= 2200 ? "Éclair !" : score >= 1200 ? "Pas mal !" : "Aïe…";
@@ -1197,6 +1293,14 @@ async function share(){
 }
 
 // ---------- home labels ----------
+function renderBlitzHistory(){
+  const hist = load(LS_BLITZ_HISTORY, []);
+  const el = $("#blitzHistory");
+  if (!Array.isArray(hist) || !hist.length){ el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = "Derniers blitz : " + hist.map(n => fmt(n)).join(" · ");
+}
+
 function refreshDailyLabel(){
   const rec = load(DAILY_PREFIX + dayKey(), null);
   $("#dailyDate").textContent = rec
@@ -1299,6 +1403,7 @@ $("#bestBlitzVal").textContent = fmt(load(LS_BEST_BLITZ, 0));
 updateSoundChip();
 refreshDailyLabel();
 refreshStreakHome();
+renderBlitzHistory();
 
 const blitzHash = (location.hash.match(/(?:^#|&)b=([A-Za-z0-9-]+)/) || [])[1];
 const quizHash = (location.hash.match(/(?:^#|&)d=([A-Za-z0-9-]+)/) || [])[1];

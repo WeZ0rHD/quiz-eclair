@@ -1,4 +1,11 @@
-# Checkpoint audit — Quiz Éclair v3.0.0 (2026-12-14, pivot Blitz)
+# Checkpoint audit — Quiz Éclair v4.0.0 (2026-12-14, pivot Blitz + refonte visuelle)
+
+## Refonte visuelle v4 (feedback : habillage v1→v3 jugé « AI slop »)
+
+- Direction « poster papier/encre » : fond crème pointillé, noir épais,
+  ombres franches décalées, jaune/orange plats, ticker défilant.
+  Zéro dégradé, zéro halo, zéro glassmorphism (bloc CSS « V4 THEME »).
+- Historique des 5 derniers blitz affiché sur l'accueil (localStorage).
 
 ## Pivot v3 (feedback : v2 jugée trop simple/générique)
 
@@ -15,7 +22,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v3.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v4.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

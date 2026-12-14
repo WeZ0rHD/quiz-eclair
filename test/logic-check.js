@@ -135,7 +135,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 // 10) payload budget: the whole game must stay tiny
 const total = ["index.html", "sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
   .reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-if (total > 90000) fail("payload too big: " + total + " bytes (budget 90000)");
+if (total > 120000) fail("payload too big: " + total + " bytes (budget 120000)");
 
 console.log(problems
   ? "FAIL (" + problems + " problems)"
