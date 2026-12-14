@@ -1,6 +1,6 @@
 {
   "name": "quiz-eclair",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Quiz Éclair — petit jeu viral d'énigmes d'emojis (PWA, hors-ligne, zéro dépendance).",
   "scripts": {

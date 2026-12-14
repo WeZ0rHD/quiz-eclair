@@ -1,7 +1,7 @@
 # Quiz Éclair ⚡
 
-Petit jeu viral : des énigmes d'emojis chronométrées, un score à partager.
-Mobile-first, 100 % hors-ligne, zéro dépendance.
+Blitz 30 secondes : vise l'emoji cible parmi des leurres, enchaîne les combos, défie tes amis par lien.
+Quiz d'énigmes aussi disponible. Mobile-first, 100 % hors-ligne, zéro dépendance.
 
 En ligne : https://wez0rhd.github.io/quiz-eclair/
 
@@ -12,26 +12,25 @@ En ligne : https://wez0rhd.github.io/quiz-eclair/
 
 ## Modes
 
-- **Défi du jour** : les manches sont tirées au sort à partir de la date → tout le monde joue le même défi, il change chaque jour. Une série 🔥 compte les jours consécutifs.
-- **Partie libre** : 10 manches aléatoires.
-- **Mode survie** : endless, 3 vies, chrono qui accélère (8 s → 4 s). Record = nombre de manches tenues.
-- **Code de défi** : chaque partie non quotidienne a un code court (ex. `K7X2Q9`). Partage-le, un ami le saisit via « Code de défi » et rejoue exactement les mêmes manches. Un lien `index.html#d=CODE` pré-remplit le champ.
+- **Blitz du jour** : 30 secondes, même séquence générée par la date pour tout le monde. Série 🔥 de jours consécutifs.
+- **Blitz libre** : 30 secondes, séquence aléatoire partageable par lien (`#b=SEED`) — un ami qui ouvre le lien joue exactement la même séquence, en un tap.
+- **Quiz emojis** : 10 énigmes à deviner (8 s chacune), liens de défi `#d=CODE`.
 
-## Manches
+## Blitz — comment ça marche
 
-Deux types, mélangés :
-- deviner ce que cachent des emojis (ex. `🪄👦⚡` → Harry Potter) ;
-- l'inverse : trouver l'emoji qui représente le mieux une réponse.
+- Une cible s'affiche ; touche son double dans la grille le plus vite possible.
+- Bonne tuile : points selon ta rapidité × multiplicateur de combo (×1 à ×5 tous les 5 enchaînements). Mauvaise tuile : −2 s et combo perdu.
+- Difficulté croissante : leurres quelconques (3×3), puis de la même famille (3×3), puis expert (4×4). Bonus +1 s toutes les 10 cibles d'affilée.
+- La séquence est déterministe par graine : les liens de défi et le blitz du jour sont identiques pour tous les joueurs.
 
 ## Détails
 
-- Score : 100 pts par bonne réponse + bonus de rapidité + bonus de série (affichée 🔥).
-- Partage : grille 🟩🟥 sans spoiler + code de défi (Web Share API sur mobile, presse-papiers sinon).
-- Fin de partie : récap « À revoir » des énigmes ratées.
-- Records séparés : meilleur score (10 manches) et meilleure survie ; série de jours sur le défi du jour.
+- Quiz : 100 pts par bonne réponse + bonus de rapidité et de série ; récap « À revoir » en fin de partie.
+- Partage : texte court + lien de défi direct (Web Share API sur mobile, presse-papiers sinon).
+- Records séparés : meilleur blitz et meilleur quiz, en localStorage uniquement.
 - Tout est stocké en `localStorage`, aucune donnée ne quitte l'appareil.
-- Clavier desktop : touches `1` à `4` pour répondre, `Échap` pour quitter.
-- Ajouter une énigme : une ligne dans le tableau `POOL` de `index.html` (`e` : emojis, `a` : réponse, `o` : 3 mauvaises réponses).
+- Clavier desktop (quiz) : touches `1` à `4`, `Échap` pour quitter.
+- Ajouter une énigme au quiz : une ligne dans le tableau `POOL` de `index.html`. Ajouter des emojis au blitz : une entrée dans `BLITZ_CATS`.
 
 ## Structure
 
@@ -49,4 +48,4 @@ Deux types, mélangés :
 npm test
 ```
 
-Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; pool d'énigmes ; tirage déterministe des manches ; format des codes ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
+Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; pool d'énigmes ; tirage déterministe des manches quiz et blitz (stages, tailles de grille) ; format des codes ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.

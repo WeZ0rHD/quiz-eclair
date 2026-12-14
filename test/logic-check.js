@@ -22,9 +22,9 @@ if (/TODO|FIXME|XXX|HACK/.test(html + sw)) fail("leftover TODO/FIXME marker");
 
 // 3) evaluate the pure logic (everything before the DOM wiring)
 const prefix = js.split("// ---------- wiring ----------")[0];
-let POOL, buildRounds, genCode;
+let POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed;
 try {
-  ({ POOL, buildRounds, genCode } = new Function(prefix + "\nreturn { POOL, buildRounds, genCode };")());
+  ({ POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed } = new Function(prefix + "\nreturn { POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed };")());
 } catch (e) { fail("logic eval: " + e.message); }
 
 // 4) POOL consistency
@@ -61,6 +61,29 @@ if (buildRounds) {
     if (new Set(emojis).size !== emojis.length) fail("repeated riddle in one game");
   }
   if (kinds.size < 2) fail("only one round kind generated");
+}
+
+// 5b) blitz round generation: deterministic per seed, staged difficulty
+if (BLITZ_CATS && blitzRoundAt) {
+  const allEmojis = Object.values(BLITZ_CATS).flat();
+  if (new Set(allEmojis).size !== allEmojis.length) fail("duplicate emoji across blitz categories");
+  for (const [name, list] of Object.entries(BLITZ_CATS)) {
+    if (list.length < 16) fail("blitz category too small: " + name);
+  }
+  const seq = (seedStr, n) => {
+    const rnd = mulberry32(hashSeed(seedStr));
+    return Array.from({ length: n }, (_, i) => blitzRoundAt(rnd, i));
+  };
+  const r1 = seq("BLITZDEMO", 25), r2 = seq("BLITZDEMO", 25);
+  if (JSON.stringify(r1) !== JSON.stringify(r2)) fail("blitz sequence not deterministic for a seed");
+  r1.forEach((r, i) => {
+    const expectedSize = i < 20 ? 9 : 16;
+    if (r.options.length !== expectedSize) fail("blitz round " + i + ": expected " + expectedSize + " tiles");
+    if (new Set(r.options).size !== r.options.length) fail("blitz round " + i + ": duplicate tiles");
+    if (r.options[r.correct] !== r.target) fail("blitz round " + i + ": correct index mismatch");
+    if (!BLITZ_CATS[r.cat].includes(r.target)) fail("blitz round " + i + ": target outside its category");
+    if (r.stage >= 1 && !r.options.every(e => BLITZ_CATS[r.cat].includes(e))) fail("blitz round " + i + ": stage>=1 tile outside category");
+  });
 }
 
 // 6) generated challenge codes: always 6 chars of A-Z0-9

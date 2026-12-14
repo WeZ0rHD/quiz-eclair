@@ -10,3 +10,7 @@ A8,Hygiene,Pas de licence ni scripts npm; tests limites au pool,Corrigé+Testé,
 X1,Produit,Classement en ligne,Hors perimetre interne,Moyenne,"objectif: usage interne; records locaux deja presents",Backend disproportionne,Non applicable: records et codes de defi locaux suffisent,A8
 X2,Produit,Analytics,Refuse volontairement,Legere,"aucune donnee ne quitte l'appareil (localStorage uniquement)",Coherent avec la promesse produit,Aucun tracker ajoute,
 X3,Produit,Version anglaise,Hors perimetre interne,Legere,"public interne francophone vise",Traduction = nouveau contenu a curer,Non applicable pour cette version,A5
+V3-1,Produit,Pivot: le quiz generique (contenu fixe memorisable) devient secondaire; coeur = Blitz 30s reaction/combos,Corrigé+Testé,Profonde,"feedback utilisateur: trop simple/generique/non viral; index.html BLITZ_CATS + blitzRoundAt + ecran #blitz",Manque de mecanique propre et de rejouabilite,Blitz genere par graine (stages 9 puis 16 tuiles, −2s par erreur, ×1 a ×5),A5
+V3-2,Produit,Boucle virale: code manuel remplace par lien de defi en un tap,Corrigé+Testé,Profonde,"hash #b=SEED (blitz) et #d=CODE (quiz) -> banniere accueil -> lancement 1 tap; partage contient le lien",Friction de recopie du code,Banniere friendBanner + bouton Jouer,V3-1
+V3-3,Simplification,Suppression accueil: bouton survie, defi quiz quotidien et saisie de code,Corrigé,Moyenne,"grep: plus aucune reference btnDaily/btnSurvival/btnCode/codeRow",Surface inutile,Retrait HTML/JS/CSS associe (chemins survie internes conserves mais inaccessibles),V3-1
+

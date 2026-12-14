@@ -1,9 +1,21 @@
-# Checkpoint audit — Quiz Éclair v2.1.0 (2026-12-14)
+# Checkpoint audit — Quiz Éclair v3.0.0 (2026-12-14, pivot Blitz)
+
+## Pivot v3 (feedback : v2 jugée trop simple/générique)
+
+- Cœur de jeu remplacé : **Blitz 30 s** — viser l'emoji cible parmi des leurres,
+  combos ×1→×5, erreur = −2 s, difficulté par progression (3×3 quelconque →
+  3×3 même famille → 4×4 expert), bonus +1 s / 10 cibles d'affilée.
+- Séquence déterministe par graine : blitz du jour (par date) et liens de défi
+  `#b=SEED` rejouent exactement la même séquence pour tous les joueurs.
+- Boucle virale en un tap : le partage contient le lien de défi ; l'arrivée
+  affiche une bannière « Jouer le défi » (plus de code à recopier).
+- Quiz emojis conservé en secondaire ; survie, défi quiz quotidien et saisie
+  manuelle de code retirés de l'accueil (simplification).
 
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v2.1.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v3.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

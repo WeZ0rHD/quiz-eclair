@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b14">
-<meta name="description" content="Quiz Éclair : des énigmes d'emojis chronométrées, un score à partager. Défi du jour, partie libre, mode survie.">
+<meta name="description" content="Blitz Éclair : 30 secondes pour viser les bons emojis, enchaîner les combos et défier tes amis avec un lien. Quiz classique aussi disponible.">
 <title>Quiz Éclair ⚡</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
@@ -104,16 +104,6 @@ h1{font-size:42px;font-weight:800;letter-spacing:-.02em;margin-top:10px}
   .chip:hover{color:#cbd5e1}
 }
 
-/* ---------- code challenge ---------- */
-.code-row{display:flex;gap:8px;width:100%;max-width:320px;margin:4px auto 0;flex-basis:100%}
-.code-row input{
-  flex:1;min-width:0;padding:10px 12px;border-radius:12px;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
-  color:#e7ecf5;font:inherit;font-weight:700;letter-spacing:.15em;
-  text-transform:uppercase;text-align:center;outline:none;
-}
-.code-row input:focus{border-color:#a78bfa}
-
 /* ---------- game ---------- */
 #game{gap:14px;padding-top:6px}
 .game-head{display:flex;align-items:center;gap:12px}
@@ -188,6 +178,39 @@ h1{font-size:42px;font-weight:800;letter-spacing:-.02em;margin-top:10px}
 }
 @media (hover:hover){.answer:not(:disabled):hover{border-color:rgba(255,255,255,.2)}}
 
+/* ---------- blitz ---------- */
+#blitz{gap:12px;padding-top:6px;position:relative}
+.blitz-top{display:flex;align-items:center;gap:12px}
+.blitz-target-box{flex:1;text-align:center}
+.blitz-target-label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#94a3b8}
+.blitz-target{font-size:52px;line-height:1.15;animation:emojiIn .25s ease}
+.blitz-cat{font-size:12px;color:#94a3b8;margin-top:2px}
+.blitz-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.blitz-time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.blitz-time.warn{color:#fbbf24}
+.blitz-time.danger{color:#fb7185}
+.blitz-combo{font-size:14px;font-weight:800;color:#fbbf24;min-height:20px}
+.blitz-grid{
+  flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  align-content:center;min-height:0;
+}
+.blitz-grid.big{grid-template-columns:repeat(4,1fr);gap:8px}
+.blitz-grid.shake{animation:shake .35s}
+.tile{
+  aspect-ratio:1;border-radius:18px;border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.05);font-size:34px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+  font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  transition:transform .1s ease,background .15s,opacity .15s;
+  animation:ansIn .2s ease backwards;
+}
+.tile:active{transform:scale(.94)}
+.tile.good{background:linear-gradient(135deg,#059669,#10b981);border-color:transparent}
+.tile.bad{background:linear-gradient(135deg,#be123c,#e11d48);border-color:transparent}
+.tile:disabled{cursor:default}
+.tile.dim{opacity:.4}
+@media (hover:hover){.tile:not(:disabled):hover{border-color:rgba(255,255,255,.22)}}
+
 /* ---------- result ---------- */
 #result{justify-content:flex-start;text-align:center;overflow-y:auto}
 .result-card{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;width:100%;margin:auto 0}
@@ -253,36 +276,35 @@ h2{font-size:26px}
     <div class="home-top">
       <div class="logo-bolt">⚡</div>
       <h1>Quiz <span class="grad">Éclair</span></h1>
-      <p class="tagline">Des énigmes d'emojis, un chrono,<br>un score à partager.</p>
-      <p><span class="example-line">Exemple : <span class="ex-emoji">🪄👦⚡</span> → <b>Harry Potter</b></span></p>
+      <p class="tagline">30 secondes pour tracer.<br>Vise juste, enchaîne les combos.</p>
+      <p><span class="example-line">Exemple : touche <span class="ex-emoji">🍕</span> parmi les leurres</span></p>
     </div>
 
     <div class="home-actions">
-      <button id="btnDaily" class="btn primary">
-        <span class="btn-emoji">📅</span>
-        <span class="btn-text"><strong>Défi du jour</strong><small id="dailyDate">Même défi pour tout le monde</small></span>
+      <div id="friendBanner" hidden>
+        <p class="best" id="friendText">Défi reçu 🎯</p>
+        <button id="btnFriendGo" class="btn primary" style="justify-content:center;margin:8px 0 4px">▶ Jouer le défi</button>
+      </div>
+      <button id="btnBlitzDaily" class="btn primary">
+        <span class="btn-emoji">⚡</span>
+        <span class="btn-text"><strong>Blitz du jour</strong><small id="dailyDate">Même séquence pour tout le monde</small></span>
+      </button>
+      <button id="btnBlitzFree" class="btn ghost">
+        <span class="btn-emoji">🎯</span>
+        <span class="btn-text"><strong>Blitz libre</strong><small>30 secondes · combos · pénalités</small></span>
       </button>
       <button id="btnFree" class="btn ghost">
         <span class="btn-emoji">🎲</span>
-        <span class="btn-text"><strong>Partie libre</strong><small>Énigmes aléatoires, 10 manches</small></span>
-      </button>
-      <button id="btnSurvival" class="btn ghost">
-        <span class="btn-emoji">🔥</span>
-        <span class="btn-text"><strong>Mode survie</strong><small id="survSub">Endless · 3 vies · chrono qui accélère</small></span>
+        <span class="btn-text"><strong>Quiz emojis</strong><small>10 énigmes à deviner</small></span>
       </button>
 
-      <p class="best">🏆 Meilleur score : <strong id="bestVal">0</strong></p>
+      <p class="best">🏆 Meilleur blitz : <strong id="bestBlitzVal">0</strong> · Quiz : <strong id="bestVal">0</strong></p>
       <p class="best" id="dayStreak" hidden>🔥 <strong id="streakVal">0</strong> jours d'affilée</p>
     </div>
 
     <footer class="home-foot">
-      <button id="btnCode" class="chip">🎯 Code de défi</button>
       <button id="btnSound" class="chip">🔊 Son activé</button>
       <span class="chip static">Aucune donnée ne quitte ton appareil</span>
-      <div class="code-row" id="codeRow" hidden>
-        <input id="codeInput" placeholder="CODE" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code du défi">
-        <button id="codeGo" class="chip solid">GO</button>
-      </div>
     </footer>
   </section>
 
@@ -303,6 +325,28 @@ h2{font-size:26px}
       <p class="prompt" id="prompt">Que cachent ces emojis ?</p>
       <div class="answers" id="answers"></div>
     </div>
+  </section>
+
+  <!-- BLITZ -->
+  <section id="blitz" class="screen">
+    <header class="blitz-top">
+      <button id="btnBlitzQuit" class="icon-btn" aria-label="Quitter le blitz">✕</button>
+      <div class="blitz-target-box">
+        <div class="blitz-target-label">Touche</div>
+        <div class="blitz-target" id="blitzTargetEmoji">🍕</div>
+        <div class="blitz-cat" id="blitzCat">Nourriture</div>
+      </div>
+      <div class="score-col" aria-live="polite">
+        <div class="score" id="blitzScore">0</div>
+        <div class="blitz-combo" id="blitzCombo"></div>
+      </div>
+    </header>
+    <div class="timer"><div class="timer-bar" id="blitzTimerBar"></div></div>
+    <div class="blitz-meta">
+      <div class="blitz-time" id="blitzTime">30</div>
+      <div class="blitz-combo" id="blitzMsg"></div>
+    </div>
+    <div class="blitz-grid" id="blitzGrid"></div>
   </section>
 
   <!-- RESULT -->
@@ -458,7 +502,9 @@ const ROUND_MS = 8000;
 const MIN_ROUND_MS = 4000;
 const SURVIVAL_ROUNDS = 60;
 const LIVES = 3;
+const BLITZ_MS = 30000;
 const LS_BEST = "qe_best";
+const LS_BEST_BLITZ = "qe_best_blitz";
 const LS_BEST_SURVIVAL = "qe_best_survival";
 const LS_SOUND = "qe_sound";
 const LS_STREAK = "qe_daily_streak";
@@ -547,6 +593,39 @@ function buildRounds(seedStr, count){
   return picks.map(q => rnd() < 0.2 ? reverseRound(q, unique, rnd) : guessRound(q, rnd));
 }
 
+// ---------- blitz data + rounds ----------
+// Categories of look-alike emojis: the later stages pick distractors from the
+// same category as the target, which turns the game into a visual search.
+const BLITZ_CATS = {
+  "Nourriture": ["🍕","🍔","🌮","🍣","🍩","🍪","🍦","🍓","🍎","🍌","🍇","🍉","🍒","🥕","🌽","🧀","🥨","🍿","🍫","🍬"],
+  "Animaux":    ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🦄","🐝","🦋"],
+  "Visages":    ["😀","😁","😂","🤣","😊","😍","😘","😎","🤩","🥳","😴","😪","🤯","😳","🥺","😤","😡","🤠"],
+  "Sports":     ["⚽","🏀","🏈","⚾","🎾","🏐","🎱","🏓","🏸","🥊","🛼","🪀","🎯","🎮","🎲","🧩"],
+  "Nature":     ["🌸","🌻","🌹","🌷","🌺","🌼","🌵","🌴","🌲","🍀","🍁","🍂","🌊","🔥","❄️","⭐","🌙","☀️"],
+  "Véhicules":  ["🚗","🚕","🚙","🚌","🚓","🚑","🚒","🚜","🚲","🛴","🏍️","🚀","✈️","🚁","⛵","🚢"]
+};
+
+// Round idx drives the difficulty, so a shared seed replays the exact same
+// sequence for every player, whatever their pace.
+function blitzRoundAt(rnd, idx){
+  const stage = idx < 10 ? 0 : idx < 20 ? 1 : 2;
+  const size = stage === 2 ? 16 : 9;
+  const catNames = Object.keys(BLITZ_CATS);
+  const cat = catNames[Math.floor(rnd() * catNames.length)];
+  const pool = BLITZ_CATS[cat];
+  const target = pool[Math.floor(rnd() * pool.length)];
+
+  let distractors;
+  if (stage === 0){
+    const all = Object.values(BLITZ_CATS).flat().filter(e => e !== target);
+    distractors = shuffle(all, rnd).slice(0, size - 1);
+  } else {
+    distractors = shuffle(pool.filter(e => e !== target), rnd).slice(0, size - 1);
+  }
+  const options = shuffle([target, ...distractors], rnd);
+  return { stage, cat, target, options, correct: options.indexOf(target) };
+}
+
 // ---------- sound / haptics ----------
 let soundOn = load(LS_SOUND, true);
 let ac = null;
@@ -585,6 +664,9 @@ let nextId = 0;
 let toastId = 0;
 let hiddenMs = 0;      // time spent with the tab hidden during the current round
 let hiddenAt = 0;
+let playKind = "quiz"; // "quiz" | "blitz" — drives replay/share on the result screen
+let blitz = null;      // blitz run state, see startBlitz
+let blitzNextId = 0;
 
 // ---------- screens ----------
 function show(id){
@@ -595,6 +677,8 @@ function show(id){
 function startGame(mode, code){
   cancelAnimationFrame(rafId);
   clearTimeout(nextId);
+  clearTimeout(blitzNextId);
+  playKind = "quiz";
   code = code ? String(code).trim().toUpperCase() : null;
 
   const isDaily = mode === "daily";
@@ -821,7 +905,6 @@ function endGame(){
 
   refreshDailyLabel();
   refreshStreakHome();
-  refreshSurvivalSub();
   show("result");
   if (good >= 7) sfx("win");
   if (!survival && good === ROUNDS) burst(document.querySelector(".result-card"), ["🏆", "🎉", "⚡", "✨"]);
@@ -830,12 +913,187 @@ function endGame(){
 function quit(){
   cancelAnimationFrame(rafId);
   clearTimeout(nextId);
+  clearTimeout(blitzNextId);
   state = null;
+  if (blitz) blitz.active = false;
+  blitz = null;
   $("#lives").hidden = true;
   show("home");
   refreshDailyLabel();
   refreshStreakHome();
-  refreshSurvivalSub();
+}
+
+// ---------- blitz game ----------
+function startBlitz(mode, seedArg){
+  cancelAnimationFrame(rafId);
+  clearTimeout(nextId);
+  clearTimeout(blitzNextId);
+  const isDaily = mode === "daily";
+  const seed = isDaily ? "blitz-" + dayKey() : (seedArg ? String(seedArg).trim().toUpperCase() : genCode());
+
+  blitz = {
+    active: true,
+    mode, seed,
+    rnd: mulberry32(hashSeed(seed)),
+    idx: 0, score: 0, streak: 0, bestStreak: 0, hits: 0, misses: 0,
+    locked: false, roundStart: 0,
+    endAt: performance.now() + BLITZ_MS,
+    hiddenMs: 0, hiddenAt: document.hidden ? performance.now() : 0,
+    cur: null
+  };
+  playKind = "blitz";
+
+  $("#blitzScore").textContent = "0";
+  $("#blitzCombo").textContent = "";
+  $("#blitzMsg").textContent = "";
+  show("blitz");
+  renderBlitzRound();
+  blitzStep();
+}
+
+function blitzLeftMs(now = performance.now()){
+  const hidden = blitz.hiddenMs + (blitz.hiddenAt ? now - blitz.hiddenAt : 0);
+  return Math.max(0, blitz.endAt - (now - hidden));
+}
+
+function blitzStep(){
+  if (!blitz || !blitz.active) return;
+  const now = performance.now();
+  const left = blitzLeftMs(now);
+  const bar = $("#blitzTimerBar");
+  bar.style.width = Math.min(100, left / BLITZ_MS * 100) + "%";
+  bar.classList.toggle("warn", left < 15000 && left >= 7000);
+  bar.classList.toggle("danger", left < 7000);
+  const timeEl = $("#blitzTime");
+  timeEl.textContent = Math.ceil(left / 1000);
+  timeEl.classList.toggle("warn", left < 15000 && left >= 7000);
+  timeEl.classList.toggle("danger", left < 7000);
+  if (left <= 0){ endBlitz(); return; }
+  rafId = requestAnimationFrame(blitzStep);
+}
+
+function renderBlitzRound(){
+  blitz.locked = false;
+  blitz.cur = blitzRoundAt(blitz.rnd, blitz.idx);
+  blitz.roundStart = performance.now();
+
+  const targetEl = $("#blitzTargetEmoji");
+  targetEl.textContent = blitz.cur.target;
+  targetEl.style.animation = "none";
+  void targetEl.offsetWidth;
+  targetEl.style.animation = "";
+  $("#blitzCat").textContent = blitz.cur.cat + (blitz.cur.stage === 2 ? " · niveau expert" : "");
+
+  const grid = $("#blitzGrid");
+  grid.classList.toggle("big", blitz.cur.options.length === 16);
+  grid.innerHTML = blitz.cur.options.map((e, i) =>
+    '<button class="tile" data-i="' + i + '" style="animation-delay:' + (i * 18) + 'ms" aria-label="tuile">' + e + "</button>"
+  ).join("");
+  renderBlitzCombo();
+}
+
+function renderBlitzCombo(){
+  const mult = blitzMult();
+  $("#blitzCombo").textContent = blitz.streak >= 2
+    ? "🔥 " + blitz.streak + " · ×" + mult
+    : "";
+}
+
+function blitzMult(){
+  return Math.min(5, 1 + Math.floor(blitz.streak / 5));
+}
+
+function blitzTap(i){
+  if (!blitz || !blitz.active || blitz.locked || !blitz.cur) return;
+  const tiles = Array.from(document.querySelectorAll(".tile"));
+  const tile = tiles[i];
+  if (!tile || tile.disabled) return;
+  const now = performance.now();
+
+  if (i === blitz.cur.correct){
+    blitz.locked = true;
+    tile.classList.add("good");
+    tiles.forEach(t => { t.disabled = true; });
+    burst($("#blitz"), ["✨", "⚡", "🎯"]);
+
+    const dt = now - blitz.roundStart;
+    const speedBonus = dt < 600 ? 50 : dt < 1000 ? 25 : 0;
+    blitz.streak++;
+    blitz.bestStreak = Math.max(blitz.bestStreak, blitz.streak);
+    blitz.hits++;
+    const gained = (100 + speedBonus) * blitzMult();
+    blitz.score += gained;
+    if (blitz.streak % 10 === 0){
+      blitz.endAt += 1000;
+      $("#blitzMsg").textContent = "+1 s 🔥";
+    } else {
+      $("#blitzMsg").textContent = "+" + fmt(gained);
+    }
+    $("#blitzScore").textContent = fmt(blitz.score);
+    renderBlitzCombo();
+    sfx("good");
+    vibrate(12);
+    blitz.idx++;
+    blitzNextId = setTimeout(() => { if (blitz && blitz.active) renderBlitzRound(); }, 150);
+  } else {
+    blitz.misses++;
+    blitz.streak = 0;
+    blitz.endAt -= 2000;
+    tile.classList.add("bad");
+    tile.disabled = true;
+    $("#blitzMsg").textContent = "−2 s";
+    renderBlitzCombo();
+    sfx("bad");
+    vibrate([30, 40, 30]);
+    const grid = $("#blitzGrid");
+    grid.classList.remove("shake");
+    void grid.offsetWidth;
+    grid.classList.add("shake");
+  }
+}
+
+function endBlitz(){
+  if (!blitz) return;
+  cancelAnimationFrame(rafId);
+  blitz.active = false;
+  const score = blitz.score;
+  const total = blitz.hits + blitz.misses;
+  const acc = total ? Math.round(blitz.hits / total * 100) : 0;
+
+  const prevBest = load(LS_BEST_BLITZ, 0);
+  const newRecord = score > prevBest;
+  if (newRecord) store(LS_BEST_BLITZ, score);
+  $("#bestBlitzVal").textContent = fmt(load(LS_BEST_BLITZ, 0));
+
+  const medal = score >= 5000 ? "🏆" : score >= 3500 ? "🔥" : score >= 2200 ? "⚡" : score >= 1200 ? "🙂" : "🫠";
+  const title = score >= 5000 ? "Légendaire !" : score >= 3500 ? "En feu !" : score >= 2200 ? "Éclair !" : score >= 1200 ? "Pas mal !" : "Aïe…";
+  $("#medal").textContent = medal;
+  $("#resultTitle").textContent = title;
+  countUp($("#finalScore"), score);
+
+  $("#resultGrid").style.display = "none";
+  $("#resultGrid").innerHTML = "";
+  const recordLine = $("#recordLine");
+  recordLine.textContent = newRecord ? "🏅 Nouveau record !" : "Record blitz : " + fmt(load(LS_BEST_BLITZ, 0)) + " pts";
+  recordLine.classList.toggle("new", newRecord);
+
+  const label = blitz.mode === "daily" ? "Blitz du " + shortDate()
+    : blitz.mode === "friend" ? "Défi d'un ami" : "Blitz libre";
+  $("#resultSub").textContent = blitz.hits + " cibles · " + acc + " % de précision · série max " + blitz.bestStreak + " · " + label;
+  $("#missed").hidden = true;
+  $("#missedList").innerHTML = "";
+
+  if (blitz.mode === "daily"){
+    const prev = load(DAILY_PREFIX + dayKey(), null);
+    if (!prev || score >= prev.score) store(DAILY_PREFIX + dayKey(), { score, good: blitz.hits });
+    bumpDailyStreak();
+  }
+
+  refreshDailyLabel();
+  refreshStreakHome();
+  show("result");
+  if (score >= 3500) sfx("win");
+  if (score >= 5000) burst(document.querySelector(".result-card"), ["🏆", "🎉", "⚡", "✨"]);
 }
 
 // ---------- effects ----------
@@ -891,6 +1149,14 @@ function toast(msg){
 const SITE_URL = "https://wez0rhd.github.io/quiz-eclair/";
 
 function shareText(){
+  if (playKind === "blitz" && blitz){
+    const total = blitz.hits + blitz.misses;
+    const acc = total ? Math.round(blitz.hits / total * 100) : 0;
+    const label = blitz.mode === "daily" ? "Blitz du jour · " + shortDate() : "Blitz · défi";
+    const link = SITE_URL + (blitz.mode === "daily" ? "" : "#b=" + blitz.seed);
+    return "⚡ Blitz Éclair — " + fmt(blitz.score) + " pts · " + blitz.hits + " cibles · " + acc + " % de précision\n" +
+      label + " · Bats mon score 👉 " + link;
+  }
   const good = state.results.filter(Boolean).length;
   if (state.mode === "survival"){
     return "Quiz Éclair ⚡ Mode survie : " + good + " manches · " + fmt(state.score) + " pts\n" +
@@ -899,8 +1165,9 @@ function shareText(){
   const grid = state.results.map(ok => ok ? "🟩" : "🟥").join("");
   const label = state.mode === "daily"
     ? "Défi du " + shortDate() + " · sauras-tu faire mieux ?"
-    : (state.mode === "friend" ? "Défi reçu" : "Partie libre") + " · Code : " + state.code;
-  return "Quiz Éclair ⚡ " + good + "/" + ROUNDS + " · " + fmt(state.score) + " pts\n" + grid + "\n" + label + "\n" + SITE_URL;
+    : (state.mode === "friend" ? "Défi reçu" : "Partie libre");
+  const link = SITE_URL + (state.mode === "daily" ? "" : "#d=" + state.code);
+  return "Quiz Éclair ⚡ " + good + "/" + ROUNDS + " · " + fmt(state.score) + " pts\n" + grid + "\n" + label + "\n" + link;
 }
 
 function legacyCopy(text){
@@ -933,8 +1200,8 @@ async function share(){
 function refreshDailyLabel(){
   const rec = load(DAILY_PREFIX + dayKey(), null);
   $("#dailyDate").textContent = rec
-    ? "Dernier score : " + fmt(rec.score) + " pts"
-    : shortDate() + " · même défi pour tout le monde";
+    ? "Blitz du jour · dernier score : " + fmt(rec.score) + " pts"
+    : shortDate() + " · même blitz pour tout le monde";
 }
 
 function refreshStreakHome(){
@@ -944,13 +1211,6 @@ function refreshStreakHome(){
   const active = rec.n > 0 && (rec.last === today || rec.last === yesterday);
   $("#dayStreak").hidden = !active;
   $("#streakVal").textContent = rec.n;
-}
-
-function refreshSurvivalSub(){
-  const best = load(LS_BEST_SURVIVAL, 0);
-  $("#survSub").textContent = best > 0
-    ? "Record : " + best + " manches"
-    : "Endless · 3 vies · chrono qui accélère";
 }
 
 function bumpDailyStreak(){
@@ -967,15 +1227,27 @@ function updateSoundChip(){
 }
 
 // ---------- wiring ----------
-$("#btnDaily").addEventListener("click", () => { sfx("click"); startGame("daily"); });
+let friendKind = null; // "blitz" | "quiz" when arriving from a shared link
+let friendSeed = null;
+
+$("#btnBlitzDaily").addEventListener("click", () => { sfx("click"); startBlitz("daily"); });
+$("#btnBlitzFree").addEventListener("click", () => { sfx("click"); startBlitz("free"); });
 $("#btnFree").addEventListener("click", () => { sfx("click"); startGame("free"); });
-$("#btnSurvival").addEventListener("click", () => { sfx("click"); startGame("survival"); });
 $("#btnQuit").addEventListener("click", quit);
+$("#btnBlitzQuit").addEventListener("click", quit);
 $("#btnHome").addEventListener("click", quit);
+$("#btnFriendGo").addEventListener("click", () => {
+  sfx("click");
+  if (friendKind === "blitz") startBlitz("friend", friendSeed);
+  else if (friendKind === "quiz") startGame("friend", friendSeed);
+});
 $("#btnReplay").addEventListener("click", () => {
-  const mode = state.mode;
-  const code = mode === "friend" ? state.code : undefined;
-  startGame(mode, code);
+  if (playKind === "blitz" && blitz){
+    startBlitz(blitz.mode, blitz.mode === "daily" ? undefined : blitz.seed);
+  } else {
+    const mode = state.mode;
+    startGame(mode, mode === "friend" ? state.code : undefined);
+  }
 });
 $("#btnShare").addEventListener("click", share);
 $("#btnSound").addEventListener("click", () => {
@@ -990,23 +1262,16 @@ $("#answers").addEventListener("click", (e) => {
   if (btn) answer(Number(btn.dataset.i));
 });
 
-$("#btnCode").addEventListener("click", () => {
-  const row = $("#codeRow");
-  row.hidden = !row.hidden;
-  if (!row.hidden) $("#codeInput").focus();
+$("#blitzGrid").addEventListener("click", (e) => {
+  const tile = e.target.closest(".tile");
+  if (tile) blitzTap(Number(tile.dataset.i));
 });
 
-function launchCode(){
-  const code = $("#codeInput").value.trim().toUpperCase();
-  if (code.length < 4){ toast("Code trop court 🙃"); return; }
-  startGame("friend", code);
-}
-$("#codeGo").addEventListener("click", launchCode);
-$("#codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") launchCode(); });
-
 document.addEventListener("keydown", (e) => {
-  if (!$("#game").classList.contains("active")) return;
+  const inGame = $("#game").classList.contains("active") || $("#blitz").classList.contains("active");
+  if (!inGame) return;
   if (e.key === "Escape"){ quit(); return; }
+  if (!$("#game").classList.contains("active")) return;
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= 4){
     const b = document.querySelectorAll(".answer")[n - 1];
@@ -1014,26 +1279,39 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Pause the round timer while the tab is hidden.
+// Pause the timers while the tab is hidden (quiz round and blitz run).
 document.addEventListener("visibilitychange", () => {
   if (document.hidden){
     hiddenAt = performance.now();
-  } else if (hiddenAt){
-    hiddenMs += performance.now() - hiddenAt;
-    hiddenAt = 0;
+    if (blitz && blitz.active) blitz.hiddenAt = performance.now();
+  } else {
+    if (hiddenAt){ hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
+    if (blitz && blitz.active && blitz.hiddenAt){
+      blitz.hiddenMs += performance.now() - blitz.hiddenAt;
+      blitz.hiddenAt = 0;
+    }
   }
 });
 
 // ---------- init ----------
 $("#bestVal").textContent = fmt(load(LS_BEST, 0));
+$("#bestBlitzVal").textContent = fmt(load(LS_BEST_BLITZ, 0));
 updateSoundChip();
 refreshDailyLabel();
 refreshStreakHome();
-refreshSurvivalSub();
-const hashCode = (location.hash.match(/(?:^#|&)d=([A-Za-z0-9-]+)/) || [])[1];
-if (hashCode){
-  $("#codeInput").value = hashCode.toUpperCase();
-  $("#codeRow").hidden = false;
+
+const blitzHash = (location.hash.match(/(?:^#|&)b=([A-Za-z0-9-]+)/) || [])[1];
+const quizHash = (location.hash.match(/(?:^#|&)d=([A-Za-z0-9-]+)/) || [])[1];
+if (blitzHash){
+  friendKind = "blitz";
+  friendSeed = blitzHash.toUpperCase();
+  $("#friendText").textContent = "🎯 Défi Blitz reçu — même séquence, à toi de battre ce score";
+  $("#friendBanner").hidden = false;
+} else if (quizHash){
+  friendKind = "quiz";
+  friendSeed = quizHash.toUpperCase();
+  $("#friendText").textContent = "🎲 Défi Quiz reçu — mêmes énigmes pour tout le monde";
+  $("#friendBanner").hidden = false;
 }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("./sw.js").catch(() => {});
