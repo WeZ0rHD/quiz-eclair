@@ -88,9 +88,11 @@ if (D.ROOMS) for (const t of ["combat", "elite", "treasure", "shop", "campfire",
 if (D.EVENTS && D.EVENTS.length < 3) fail("too few events");
 
 // 8) every id referenced statically with $("#id") exists in the HTML
+// (overlay ids are created at runtime by the export/import dialogs)
+const DYNAMIC_IDS = new Set(["saveBox", "importBox"]);
 const ids = [...js.matchAll(/\$\("#([\w-]+)"\)/g)].map(x => x[1]);
 const htmlIds = new Set([...html.matchAll(/id="([\w-]+)"/g)].map(x => x[1]));
-const missing = [...new Set(ids)].filter(id => !htmlIds.has(id));
+const missing = [...new Set(ids)].filter(id => !htmlIds.has(id) && !DYNAMIC_IDS.has(id));
 if (missing.length) fail("missing ids: " + missing.join(", "));
 
 // 9) social meta + manifest link
@@ -126,7 +128,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v7"/.test(sw)) fail("service worker cache not bumped to v7");
+if (!/const CACHE = "quiz-eclair-v8"/.test(sw)) fail("service worker cache not bumped to v8");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

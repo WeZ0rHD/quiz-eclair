@@ -39,15 +39,38 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   // A. bastion home
   assert(active("scr-bastion"), "bastion visible");
   assert($$("[data-act='buyBuilding']").length === 5, "5 buildings");
-  assert($$(".ach").length === 10, "10 achievements listed");
+  assert($$(".ach").length === 11, "11 achievements listed");
   assert(!$("#achievementsPanel").textContent.includes("undefined"), "achievements render clean");
   assert($("#settingsPanel").textContent.includes("Réinitialiser"), "settings panel");
+
+  // A2. onboarding, codex and sound settings
+  assert(!doc.getElementById("overlay").hidden, "intro overlay on first run");
+  assert(overlayText().includes("Bienvenue"), "intro content");
+  $("[data-act='closeIntro']").click();
+  assert(ev("S.meta.seenIntro") === true, "intro dismissed and remembered");
+  $("[data-act='openCodex']").click();
+  assert(overlayText().includes("Codex"), "codex opens");
+  doc.querySelector("[data-act='codexTab'][data-key='relics']").click();
+  assert(overlayText().includes("Cœur de pierre"), "codex relics tab");
+  $("[data-act='closeOverlay']").click();
+  const soundBefore = ev("S.meta.settings.sound");
+  $("[data-act='toggleSound']").click();
+  assert(ev("S.meta.settings.sound") === !soundBefore, "sound toggled");
+  $("[data-act='toggleSound']").click();
 
   // B. buy a building
   ev("S.meta.crystals = 5000; renderBastion();");
   const mine = ev("lv('mine')");
   $("[data-act='buyBuilding'][data-key='mine']").click();
   assert(ev("lv('mine')") === mine + 1, "mine upgraded");
+
+  // B2. prestige
+  ev("S.meta.buildings = { mine:3, tower:3, mage:3, wall:3, forge:3 }; renderBastion();");
+  const shardsBefore = ev("S.meta.shards");
+  $("[data-act='prestige']").click();
+  $("[data-act='confirmPrestige']").click();
+  assert(ev("S.meta.shards") === shardsBefore + 3, "prestige grants shards");
+  assert(ev("lv('mine')") === 1, "prestige resets buildings");
 
   // C. hero select -> shade run
   $("[data-act='newRun']").click();
@@ -64,6 +87,12 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(active("scr-combat"), "combat started");
   assert(ev("combat.enemies.length >= 1"), "enemies present");
   assert(ev("combat.hand.length") === 7, "shade passive: 7 cards on turn 1");
+
+  // D2. potion use inside the fight
+  ev("combat.hero.hp = 5;");
+  doc.querySelector(".potion").click();
+  assert(ev("combat.hero.hp") === 25, "potion healed 20");
+  assert(ev("run.potions.length") === 0, "potion consumed");
 
   ev("combat.enemies.forEach(e => { e.hp = 1; }); combat.hero.hp = combat.hero.maxHp; renderCombat();");
   let guard = 0;
@@ -102,6 +131,14 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   $("[data-act='eventChoice']").click();
   assert(ev("run.hp") === 30, "fountain healed 20: hp=" + ev("run.hp"));
   assert(doc.getElementById("overlay").hidden, "event closed");
+
+  // F2. event with a deferred upgrade overlay
+  ev("run.room = { type:'event', data:{ id:5 } }; openEvent();");
+  $("[data-act='eventChoice']").click();
+  assert(overlayText().includes("Améliorer une carte"), "upgrade list opened");
+  $("[data-act='eventUpgrade']").click();
+  assert(ev("run.room") === null, "event room closed after upgrade");
+  assert(ev("run.deck.some(c => c.up)"), "a card was upgraded");
 
   // G. boss: phase transition, victory, floor up
   ev("run.map.pos = { row:5, col:0 }; run.map.rows[5][0].edges = [0]; run.map.rows[6][0].type = 'boss'; renderMap();");
@@ -157,6 +194,26 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(!doc2.getElementById("overlay").hidden, "siege end overlay");
   assert(doc2.getElementById("overlayCard").textContent.includes("Bastion défendu"), "siege won");
   assert(dom2.window.eval("S.meta.stats.siegeWins") === 1, "siege win counted");
+
+  // J. export / import round-trip
+  doc2.querySelector("[data-act='exportSave']").click();
+  const exported = doc2.getElementById("saveBox").value;
+  assert(JSON.parse(exported).v === 2, "exported save is v2");
+  doc2.querySelector("[data-act='closeOverlay']").click();
+  const tampered = JSON.parse(exported);
+  tampered.meta.crystals = 777;
+  doc2.querySelector("[data-act='importSave']").click();
+  doc2.getElementById("importBox").value = JSON.stringify(tampered);
+  doc2.querySelector("[data-act='restoreSave']").click();
+  assert(dom2.window.eval("S.meta.crystals") === 777, "imported save applied");
+
+  // K. victory path: floor 3 boss reward completes the expedition
+  const ascBefore = dom2.window.eval("S.meta.ascension");
+  dom2.window.eval("startRun('blade'); run.floor = 3; run.reward = { boss:true, cards:['rush'], relic:null, gold:0, crystals:0 }; finishReward();");
+  assert(doc2.getElementById("overlayCard").textContent.includes("Victoire"), "victory overlay");
+  assert(dom2.window.eval("S.meta.stats.runsWon") === 1, "run counted as won");
+  assert(dom2.window.eval("S.meta.ascension") === Math.min(10, ascBefore + 1), "ascension unlocked by victory");
+  assert(dom2.window.eval("run") === null, "run closed after victory");
   dom2.window.close();
 
   // J. v1 save migration: meta kept, incompatible run dropped

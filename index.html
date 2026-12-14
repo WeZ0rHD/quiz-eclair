@@ -48,6 +48,11 @@ button{font-family:inherit;touch-action:manipulation}
 .brand{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.14em;font-size:14px;color:var(--gold)}
 .hud-right{display:flex;gap:12px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .hud-right span{white-space:nowrap}
+.hud-btn{background:none;border:none;color:var(--mut);font-size:15px;cursor:pointer;padding:2px 4px;line-height:1}
+.hud-net{color:var(--red2);font-size:11px;font-weight:800;text-transform:uppercase}
+.save-box{width:100%;min-height:130px;resize:vertical;background:#16110d;color:var(--paper);border:2px solid var(--line2);border-radius:9px;padding:8px;font-family:Consolas,"Courier New",monospace;font-size:11px;line-height:1.4}
+.help-list p{margin:7px 0;font-size:13px;line-height:1.45}
+.update-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:10px;background:var(--gold);color:#16110d;border:2px solid #16110d;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;box-shadow:0 4px 0 rgba(0,0,0,.45)}
 
 /* screens */
 .screen{display:none}
@@ -384,7 +389,11 @@ body.reduce-motion .fx-stage{display:none}
 <div id="app">
   <header id="hud">
     <span class="brand">⚡ BASTION</span>
-    <span class="hud-right"><span id="hudCrystals">💎 0</span><span id="hudShards"></span></span>
+    <span class="hud-right">
+      <span id="hudCrystals">💎 0</span><span id="hudShards"></span>
+      <span class="hud-net" id="netChip" hidden>hors-ligne</span>
+      <button class="hud-btn" data-act="openHelp" aria-label="Aide">❔</button>
+    </span>
   </header>
 
   <main>
@@ -476,6 +485,10 @@ body.reduce-motion .fx-stage{display:none}
 </div>
 
 <div id="overlay" hidden><div class="overlay-card" id="overlayCard"></div></div>
+<div class="update-bar" id="updateBar" hidden>
+  <span>✨ Nouvelle version disponible</span>
+  <button class="btn small" data-act="reloadApp">Recharger</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="vendor/three.min.js"></script>
@@ -489,6 +502,7 @@ const SAVE_VERSION = 2;
 const STAGES = 7;          // map rows per floor, the last row is the boss
 const MAP_ROWS = 7;
 const MAP_COLS = 4;
+const VICTORY_FLOOR = 3;   // clearing this floor's boss completes an expedition
 const HAND_LIMIT = 10;
 const OFFLINE_CAP = 8 * 3600; // seconds of idle gains credited on return
 
@@ -687,7 +701,8 @@ const ACHIEVEMENTS = {
   siege5:     { name:"Intraitable", emoji:"🏰", desc:"Repousser 5 sièges" },
   rebirth:    { name:"Renaissance", emoji:"🌀", desc:"Renaître une fois" },
   collector:  { name:"Collectionneur", emoji:"🎴", desc:"Terminer avec 25 cartes dans le paquet" },
-  legend:     { name:"Légende", emoji:"🏆", desc:"Vaincre 3 boss" }
+  legend:     { name:"Légende", emoji:"🏆", desc:"Vaincre 3 boss" },
+  couronne:   { name:"Couronne", emoji:"👑", desc:"Terminer un donjon (3 paliers)" }
 };
 
 // ---------------- UTILITIES ----------------
@@ -728,6 +743,57 @@ function mulberry32(a){
   };
 }
 
+// ---------------- SOUND ----------------
+// Procedural SFX with WebAudio: no audio assets, works offline, and every
+// call is guarded so a missing/unavailable AudioContext never breaks the game.
+const SFX = (() => {
+  let ac = null;
+  function enabled(){ return !(S && S.meta && S.meta.settings && S.meta.settings.sound === false); }
+  function ctx(){
+    if (!enabled()) return null;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  function note(freq, start, dur, type = "sine", vol = 0.08){
+    const a = ctx(); if (!a) return;
+    const t0 = a.currentTime + start;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  const LIB = {
+    click: () => note(440, 0, 0.06, "triangle", 0.05),
+    card:  () => { note(520, 0, 0.07, "triangle", 0.05); note(780, 0.05, 0.09, "sine", 0.04); },
+    hit:   () => note(180, 0, 0.12, "sawtooth", 0.07),
+    hero:  () => note(120, 0, 0.2, "sawtooth", 0.09),
+    coin:  () => { note(880, 0, 0.06, "square", 0.04); note(1320, 0.06, 0.1, "square", 0.03); },
+    good:  () => { note(660, 0, 0.08); note(990, 0.08, 0.14); },
+    win:   () => { [523, 659, 784, 1046].forEach((f, i) => note(f, i * 0.1, 0.25)); },
+    lose:  () => { [330, 262, 196].forEach((f, i) => note(f, i * 0.12, 0.3, "sawtooth", 0.06)); },
+    level: () => { note(392, 0, 0.1); note(523, 0.1, 0.12); note(659, 0.22, 0.2); }
+  };
+  return {
+    play(name){ try { (LIB[name] || LIB.click)(); } catch (e) {} },
+    unlock(){ ctx(); }
+  };
+})();
+function sfx(name){ SFX.play(name); }
+function vibrate(ms){
+  try {
+    if (S && S.meta && S.meta.settings && S.meta.settings.haptics === false) return;
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (e) {}
+}
+
+
 // ---------------- STATE ----------------
 let S = null;          // the persisted save: { v, meta, run, combat, screen }
 let run = null;        // active expedition (mirrors S.run)
@@ -748,11 +814,12 @@ function defaultSave(){
       prestige: 0,
       lastTick: Date.now(),
       buildings: { mine:1, tower:1, mage:0, wall:0, forge:0 },
-      stats: { runs:0, bestFloor:0, kills:0, elites:0, bosses:0, wins:0, sieges:0, siegeWins:0 },
+      stats: { runs:0, bestFloor:0, kills:0, elites:0, bosses:0, wins:0, runsWon:0, sieges:0, siegeWins:0 },
       hero: "blade",
       ascension: 0,
       achievements: [],
-      settings: { reduceMotion:false }
+      seenIntro: false,
+      settings: { reduceMotion:false, sound:true, haptics:true }
     },
     run: null,
     combat: null,
@@ -779,23 +846,26 @@ function migrateSave(data){
   return null;
 }
 
-function loadSave(){
+function normalizeSave(data){
   const base = defaultSave();
+  if (!data || !data.meta) return base;
+  data.meta = Object.assign({}, base.meta, data.meta);
+  data.meta.buildings = Object.assign({}, base.meta.buildings, data.meta.buildings || {});
+  data.meta.stats = Object.assign({}, base.meta.stats, data.meta.stats || {});
+  data.meta.settings = Object.assign({}, base.meta.settings, data.meta.settings || {});
+  if (!Array.isArray(data.meta.achievements)) data.meta.achievements = [];
+  if (!data.meta.buildings.mine) data.meta.buildings.mine = 1;
+  if (!data.meta.buildings.tower) data.meta.buildings.tower = 1;
+  return data;
+}
+
+function loadSave(){
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return base;
-    const data = migrateSave(JSON.parse(raw));
-    if (!data) return base;
-    data.meta = Object.assign({}, base.meta, data.meta);
-    data.meta.buildings = Object.assign({}, base.meta.buildings, data.meta.buildings || {});
-    data.meta.stats = Object.assign({}, base.meta.stats, data.meta.stats || {});
-    data.meta.settings = Object.assign({}, base.meta.settings, data.meta.settings || {});
-    if (!Array.isArray(data.meta.achievements)) data.meta.achievements = [];
-    if (!data.meta.buildings.mine) data.meta.buildings.mine = 1;
-    if (!data.meta.buildings.tower) data.meta.buildings.tower = 1;
-    return data;
+    if (!raw) return defaultSave();
+    return normalizeSave(migrateSave(JSON.parse(raw)));
   } catch (e) {
-    return base;
+    return defaultSave();
   }
 }
 
@@ -877,14 +947,86 @@ function renderAchievements(){
 }
 
 function renderSettings(){
+  const sound = S.meta.settings.sound !== false;
   $("#settingsPanel").innerHTML = `<h2>⚙️ Réglages</h2>
     <div class="prestige-line">
       <button class="btn small" data-act="openCodex">📖 Codex</button>
+      <button class="btn small" data-act="openHelp">❔ Aide</button>
+      <button class="btn small" data-act="toggleSound">${sound ? "🔊 Son activé" : "🔇 Son coupé"}</button>
       <button class="btn small" data-act="toggleMotion">${S.meta.settings.reduceMotion ? "🎞️ Réactiver les animations" : "🧘 Réduire les animations"}</button>
+      <button class="btn small" data-act="exportSave">💾 Exporter</button>
+      <button class="btn small" data-act="importSave">📥 Importer</button>
       <button class="btn small" data-act="resetSave">🗑️ Réinitialiser</button>
     </div>
-    <p class="muted" style="margin-top:8px">BASTION · PWA hors-ligne · sauvegarde locale automatique</p>`;
+    <p class="muted" style="margin-top:8px">BASTION · PWA hors-ligne · sauvegarde locale automatique · Ascension max ${S.meta.ascension}/10</p>`;
 }
+
+function toggleSound(){
+  S.meta.settings.sound = S.meta.settings.sound === false;
+  persist();
+  renderSettings();
+  if (S.meta.settings.sound !== false) sfx("click");
+}
+
+function openHelp(isIntro){
+  openOverlay(`<h2>${isIntro ? "⚡ Bienvenue dans BASTION" : "❔ Comment jouer"}</h2>
+    <p>Le bastion produit des cristaux en continu. Dépense-les pour renforcer tes défenses et ton héros.</p>
+    <div class="help-list">
+      <p>🗝️ <b>Donjon</b> : choisis ta route sur la carte, combatte en jouant des cartes (énergie ⚡, blocage 🛡️), ramasse cartes, reliques et or.</p>
+      <p>👑 <b>Boss</b> au sommet de chaque palier. Termine ${VICTORY_FLOOR} paliers pour gagner une expédition et monter d'Ascension.</p>
+      <p>🛡️ <b>Siège</b> : entre deux expéditions, défends le bastion contre 8 vagues avec les tours de ta forteresse.</p>
+      <p>⛏️ <b>Bâtiments</b> : la mine produit des cristaux même hors-ligne (8 h max).</p>
+      <p>⌨️ Sur desktop : touches 1-9 pour jouer une carte, E pour finir le tour, Échap pour fermer.</p>
+    </div>
+    <div class="overlay-actions"><button class="btn primary" data-act="${isIntro ? "closeIntro" : "closeOverlay"}">${isIntro ? "Jouer" : "Fermer"}</button></div>`);
+}
+function closeIntro(){
+  S.meta.seenIntro = true;
+  persist();
+  closeOverlay();
+}
+
+function exportSave(){
+  const data = JSON.stringify(S).replace(/</g, "\\u003c");
+  openOverlay(`<h2>💾 Exporter la sauvegarde</h2>
+    <p class="muted">Copie ce texte et garde-le en lieu sûr. Tu pourras le restaurer sur cet appareil ou un autre.</p>
+    <textarea id="saveBox" class="save-box" readonly>${data}</textarea>
+    <div class="overlay-actions"><button class="btn" data-act="copySave">Copier</button><button class="btn" data-act="closeOverlay">Fermer</button></div>`);
+}
+function copySave(){
+  const box = $("#saveBox");
+  if (!box) return;
+  box.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  if (navigator.clipboard) navigator.clipboard.writeText(box.value).catch(() => {});
+  toast("Sauvegarde copiée");
+}
+function importSave(){
+  openOverlay(`<h2>📥 Importer une sauvegarde</h2>
+    <p class="muted">Colle une sauvegarde exportée puis restaure. La progression actuelle sera remplacée.</p>
+    <textarea id="importBox" class="save-box" placeholder='{"v":2,...}'></textarea>
+    <div class="overlay-actions"><button class="btn" data-act="closeOverlay">Annuler</button><button class="btn primary" data-act="restoreSave">Restaurer</button></div>`);
+}
+function restoreSave(){
+  const box = $("#importBox");
+  if (!box) return;
+  let data = null;
+  try { data = normalizeSave(migrateSave(JSON.parse(box.value))); } catch (e) { data = null; }
+  if (!data || !data.meta){ toast("Sauvegarde invalide"); return; }
+  applyImportedSave(data);
+}
+function applyImportedSave(data){
+  S = data;
+  run = S.run || null;
+  combat = S.combat || null;
+  persist();
+  closeOverlay();
+  document.body.classList.toggle("reduce-motion", !!S.meta.settings.reduceMotion);
+  showScreen("bastion");
+  renderBastion();
+  toast("Sauvegarde restaurée");
+}
+function reloadApp(){ try { location.reload(); } catch (e) {} }
 
 function openCodex(tab = "cards"){
   const tabs = [["cards","Cartes"],["relics","Reliques"],["potions","Potions"],["enemies","Ennemis"],["achievements","Succès"]];
@@ -939,6 +1081,7 @@ function checkAchievements(){
   if (st.siegeWins >= 5) unlock("siege5");
   if (S.meta.prestige >= 1) unlock("rebirth");
   if (st.bosses >= 3) unlock("legend");
+  if (st.runsWon >= 1) unlock("couronne");
 }
 
 function renderBuildings(){
@@ -973,7 +1116,8 @@ function renderStats(){
   const s = S.meta.stats;
   $("#stats").innerHTML = [
     ["Expéditions", s.runs],
-    ["Victoires (boss vaincus)", s.bosses],
+    ["Donjons terminés", s.runsWon],
+    ["Boss vaincus", s.bosses],
     ["Meilleur étage", s.bestFloor],
     ["Monstres vaincus", s.kills],
     ["Élites vaincues", s.elites],
@@ -1349,6 +1493,7 @@ function damageEnemy(e, n){
   e.block -= absorbed;
   e.hp = Math.max(0, e.hp - (n - absorbed));
   fx("onEnemyHit", e, before - e.hp);
+  if (before > e.hp) sfx("hit");
   if (e.hp <= 0){
     fx("onEnemyDeath", e);
     if (combat && combat.heroId === "blade"){
@@ -1377,6 +1522,7 @@ function damageHero(n, attacker){
   h.block -= absorbed;
   h.hp = Math.max(0, h.hp - (n - absorbed));
   fx("onHeroHit", before - h.hp);
+  if (before > h.hp){ sfx("hero"); vibrate(30); }
   if (attacker && h.statuses.thorns > 0 && attacker.hp > 0){
     damageEnemy(attacker, h.statuses.thorns);
   }
@@ -1414,6 +1560,7 @@ function resolveCard(i, targetIdx){
   h.energy -= d.cost;
   combat.hand.splice(i, 1);
   fx("slash");
+  sfx("card");
 
   const dmg = cardVal(inst, "dmg");
   const hits = d.hits || 1;
@@ -1496,6 +1643,7 @@ function combatVictory(){
   combat.over = true;
   combat.won = true;
   fx("onCombatEnd", true);
+  sfx("win");
   const kind = combat.kind;
   const floor = run.floor;
   const gold = kind === "boss" ? 60 + floor * 10 : kind === "elite" ? 35 + floor * 6 : 14 + floor * 3;
@@ -1528,6 +1676,7 @@ function combatDefeat(){
   combat.over = true;
   combat.won = false;
   fx("onCombatEnd", false);
+  sfx("lose");
   combat.hero.hp = 0;
   run.hp = 0;
   renderCombat();
@@ -1633,6 +1782,7 @@ function usePotion(i){
     else if (id === "clarity") drawCards(3);
     else if (id === "fear") livingEnemies().forEach(e => e.statuses.weak = (e.statuses.weak || 0) + 2);
     run.potions.splice(i, 1);
+    sfx("good");
     toast(POTIONS[id].name + " !");
     checkCombatEnd();
     if (combat) renderCombat();
@@ -1684,6 +1834,7 @@ function chooseCard(i){
   const id = run.reward.cards[i];
   if (!id) return;
   run.deck.push({ id, up:false });
+  sfx("level");
   finishReward();
 }
 function skipReward(){ finishReward(); }
@@ -1692,10 +1843,10 @@ function finishReward(){
   const wasBoss = run.reward.boss;
   run.reward = null;
   if (wasBoss){
+    if (run.floor >= VICTORY_FLOOR){ runVictory(); return; }
     run.floor++;
     run.map = genMap();
     run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * 0.3));
-    S.meta.ascension = Math.max(S.meta.ascension, Math.min(10, run.floor - 1));
     S.meta.stats.wins++;
     S.meta.stats.bestFloor = Math.max(S.meta.stats.bestFloor, run.floor);
     checkAchievements();
@@ -1729,6 +1880,33 @@ function endRun(reason){
     <div class="stat-row"><span>Or ramené</span><b>${summary.gold} 🪙</b></div>
     <div class="stat-row"><span>Cristaux récoltés</span><b>+${summary.earned} 💎</b></div>
     <div class="overlay-actions"><button class="btn primary" data-act="closeOverlay">Retour au bastion</button></div>`);
+}
+
+function runVictory(){
+  if (!run) return;
+  const bonus = 100 + run.floor * 20 + (S.meta.ascension || 0) * 25;
+  S.meta.crystals += bonus;
+  S.meta.stats.runs++;
+  S.meta.stats.runsWon++;
+  S.meta.stats.bestFloor = Math.max(S.meta.stats.bestFloor, run.floor);
+  S.meta.ascension = Math.min(10, (S.meta.ascension || 0) + 1);
+  const summary = { floor: run.floor, kills: run.kills, deck: run.deck.length, bonus, asc: S.meta.ascension };
+  run = null;
+  combat = null;
+  showScreen("bastion");
+  renderBastion();
+  persist();
+  checkAchievements();
+  sfx("win");
+  vibrate([20, 40, 20]);
+  openOverlay(`<h2>🏆 Victoire !</h2>
+    <p>Tu as conquis les ${VICTORY_FLOOR} paliers du donjon. Le bastion te salue, héros.</p>
+    <div class="stat-row"><span>Palier atteint</span><b>${summary.floor}</b></div>
+    <div class="stat-row"><span>Monstres vaincus</span><b>${summary.kills}</b></div>
+    <div class="stat-row"><span>Cartes au paquet</span><b>${summary.deck}</b></div>
+    <div class="stat-row"><span>Cristaux gagnés</span><b>+${summary.bonus} 💎</b></div>
+    <p class="muted" style="margin-top:10px">Ascension ${summary.asc}/10 débloquée : les prochaines expéditions seront plus dures, avec un meilleur butin.</p>
+    <div class="overlay-actions"><button class="btn primary" data-act="closeOverlay">Célébrer 🎉</button></div>`);
 }
 
 // ---------------- ROOMS ----------------
@@ -1769,13 +1947,23 @@ function closeRoom(){
   persist();
 }
 
+let lastFocus = null;
 function openOverlay(html){
+  const wasHidden = $("#overlay").hidden;
+  if (wasHidden) lastFocus = document.activeElement;
   $("#overlayCard").innerHTML = html;
   $("#overlay").hidden = false;
+  const card = $("#overlayCard");
+  card.setAttribute("tabindex", "-1");
+  try { card.focus(); } catch (e) {}
 }
 function closeOverlay(){
   $("#overlay").hidden = true;
   $("#overlayCard").innerHTML = "";
+  if (lastFocus && lastFocus.focus && document.contains(lastFocus)){
+    try { lastFocus.focus(); } catch (e) {}
+  }
+  lastFocus = null;
 }
 
 // treasure
@@ -1832,6 +2020,7 @@ function shopBuyCard(i){
   it.sold = true;
   run.deck.push({ id: it.id, up:false });
   toast(CARDS[it.id].name + " ajouté au paquet");
+  sfx("coin");
   persist();
   openShop();
 }
@@ -1844,6 +2033,7 @@ function shopPotion(){
   d.potion.sold = true;
   run.potions.push(d.potion.id);
   toast(POTIONS[d.potion.id].name + " ajoutée");
+  sfx("coin");
   persist();
   openShop();
 }
@@ -2268,6 +2458,7 @@ function endSiege(win){
   const reward = win ? 20 + waves * 5 + S.meta.stats.bestFloor * 2 : kills * 2;
   S.meta.crystals += reward;
   fx("onSiegeEnd", win);
+  sfx(win ? "win" : "lose");
   siege = null;
   persist();
   showScreen("bastion");
@@ -2302,6 +2493,7 @@ function buyBuilding(i, btn){
   S.meta.buildings[key] = lv(key) + 1;
   persist();
   renderBastion();
+  sfx("coin");
   toast(b.name + " → niv. " + S.meta.buildings[key]);
 }
 
@@ -2389,6 +2581,8 @@ const ACTIONS = {
   siegeRepair, siegeRally, siegeMeteor, siegeBoost, siegeQuit,
   toggleMotion, resetSave, confirmReset,
   openCodex, codexTab: (i, btn) => openCodex(btn.dataset.key),
+  toggleSound, openHelp: () => openHelp(false), closeIntro,
+  exportSave, copySave, importSave, restoreSave, reloadApp,
   closeOverlay
 };
 
@@ -2482,9 +2676,29 @@ function init(){
   idleTimer = setInterval(idleTick, 1000);
   persist();
 
+  // network status, PWA update prompt and first-run onboarding
+  const netChip = $("#netChip");
+  const updateNet = () => { if (netChip) netChip.hidden = navigator.onLine !== false; };
+  window.addEventListener("online", updateNet);
+  window.addEventListener("offline", updateNet);
+  updateNet();
+
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", () => {
+          if (nw.state === "installed" && navigator.serviceWorker.controller){
+            const bar = $("#updateBar");
+            if (bar) bar.hidden = false;
+          }
+        });
+      });
+    }).catch(() => {});
   }
+
+  if (!run && !S.meta.seenIntro) openHelp(true);
 }
 
 init();

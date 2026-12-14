@@ -1,4 +1,19 @@
-# Checkpoint audit — Quiz Éclair v7.0.0 (2026-12-14, BASTION 3D)
+# Checkpoint audit — Quiz Éclair v8.0.0 (2026-12-14, BASTION « Boucle complète »)
+
+## V8 (retour : « continue tout, il manque plein de choses »)
+
+- **Condition de victoire** : le donjon n'avait pas de fin ; conquérir les 3 paliers
+  termine l'expédition, débloque l'Ascension suivante et ajoute un succès « Couronne ».
+- **Son procédural WebAudio** (clics, coups, cartes, victoire, défaite), vibrations,
+  interrupteur dans les réglages ; zéro asset audio.
+- **Export / import de sauvegarde** en JSON (copie presse-papier et restauration),
+  avec normalisation et migration à l'import.
+- **Onboarding** premier lancement + aide (❔) et **barre de mise à jour PWA**
+  (service worker en attente) + indicateur hors-ligne.
+- **Accessibilité** : gestion du focus des overlays (ouverture/restauration),
+  Échap protégé pendant les récompenses, labels des boutons.
+- **Tests** : smoke étendu (intro, codex, son, prestige, potions, événement de
+  forge différée, export/import, victoire). 11 succès vérifiés.
 
 ## V7 (retour : « je veux du 3D, des animations, du design, une vraie application »)
 
@@ -52,7 +67,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v7.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v8.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

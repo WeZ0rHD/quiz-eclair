@@ -27,7 +27,12 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 
 ## Détails
 
-- ~30 cartes, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 10 succès.
+- ~30 cartes, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 11 succès.
+- **Une expédition a une fin** : conquérir les 3 paliers déclenche la Victoire, débloque l'Ascension suivante et une prime de cristaux.
+- **Son procédural (WebAudio)** et vibrations, désactivables dans les réglages. Aucun fichier audio.
+- **Export / import de sauvegarde** depuis les réglages (texte JSON), en plus de la sauvegarde locale automatique.
+- **Onboarding** au premier lancement + aide accessible via ❔ dans l'en-tête.
+- **Mise à jour PWA** : une barre propose de recharger quand une nouvelle version est disponible ; indicateur hors-ligne dans l'en-tête.
 - **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
 - **Codex** : cartes, reliques, potions, ennemis et succès consultables.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
