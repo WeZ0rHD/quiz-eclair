@@ -1,7 +1,7 @@
-# Quiz Éclair ⚡
+# BASTION ⚡
 
-Blitz 30 secondes : vise l'emoji cible parmi des leurres, enchaîne les combos, défie tes amis par lien.
-Quiz d'énigmes aussi disponible. Mobile-first, 100 % hors-ligne, zéro dépendance.
+Roguelike de cartes dans un bastion défendu : donjon ramifié, combat au tour par tour, sièges en tower defense et économie oisive.
+Mobile-first, 100 % hors-ligne, zéro dépendance.
 
 En ligne : https://wez0rhd.github.io/quiz-eclair/
 
@@ -10,27 +10,29 @@ En ligne : https://wez0rhd.github.io/quiz-eclair/
 - En local : double-clique `index.html` (ou ouvre-le dans n'importe quel navigateur moderne).
 - Hébergé : la version GitHub Pages ci-dessus, installable comme appli (PWA) sur mobile.
 
-## Modes
+## Héros
 
-- **Blitz du jour** : 30 secondes, même séquence générée par la date pour tout le monde. Série 🔥 de jours consécutifs.
-- **Blitz libre** : 30 secondes, séquence aléatoire partageable par lien (`#b=SEED`) — un ami qui ouvre le lien joue exactement la même séquence, en un tap.
-- **Quiz emojis** : 10 énigmes à deviner (8 s chacune), liens de défi `#d=CODE`.
+Trois styles de jeu, chacun avec son paquet de départ et son passif :
 
-## Blitz — comment ça marche
+- **Lame** ⚔️ (60 PV) · Frénésie : +1 Force à chaque ennemi tué.
+- **Ombre** 🗡️ (45 PV) · Insaisissable : +2 cartes au premier tour.
+- **Arcaniste** 🔮 (40 PV) · Résonance : +1 énergie tous les 3 tours.
 
-- Une cible s'affiche ; touche son double dans la grille le plus vite possible.
-- Bonne tuile : points selon ta rapidité × multiplicateur de combo (×1 à ×5 tous les 5 enchaînements). Mauvaise tuile : −2 s et combo perdu.
-- Difficulté croissante : leurres quelconques (3×3), puis de la même famille (3×3), puis expert (4×4). Bonus +1 s toutes les 10 cibles d'affilée.
-- La séquence est déterministe par graine : les liens de défi et le blitz du jour sont identiques pour tous les joueurs.
+## Boucle de jeu
+
+1. **Donjon** : carte ramifiée de 7 rangées × 4 colonnes, générée à chaque palier. Choisis ton chemin : embuscade, élite, trésor, marchand, feu de camp, événement, boss au sommet.
+2. **Combat** : deckbuilder au tour par tour (énergie, blocage, intentions des ennemis, statuts : Force, Faiblesse, Vulnérable, Poison, Régén., Épines, Métal…), cartes améliorées, reliques, potions. Les boss changent de phase à mi-vie.
+3. **Siège** : entre deux expéditions, défends le bastion en tower defense (3 voies, tours-archers, spire de mage, 8 vagues dont un boss, monstres blindés et soigneurs, renforcements payants en cristaux).
+4. **Bastion oisif** : la mine produit des cristaux en continu (même hors-ligne, plafonné à 8 h), 5 bâtiments à améliorer, prestige (Renaissance) pour des éclats permanents.
 
 ## Détails
 
-- Quiz : 100 pts par bonne réponse + bonus de rapidité et de série ; récap « À revoir » en fin de partie.
-- Partage : texte court + lien de défi direct (Web Share API sur mobile, presse-papiers sinon).
-- Records séparés : meilleur blitz et meilleur quiz, en localStorage uniquement.
-- Tout est stocké en `localStorage`, aucune donnée ne quitte l'appareil.
-- Clavier desktop (quiz) : touches `1` à `4`, `Échap` pour quitter.
-- Ajouter une énigme au quiz : une ligne dans le tableau `POOL` de `index.html`. Ajouter des emojis au blitz : une entrée dans `BLITZ_CATS`.
+- ~30 cartes, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 10 succès.
+- Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
+- Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
+- Ascension : la difficulté maximale atteinte augmente avec les paliers conquis (ennemis plus résistants).
+- Clavier desktop : `1`-`9` jouent les cartes, `E` finit le tour, `Échap` ferme/suspend.
+- Tout reste sur l'appareil, aucune donnée envoyée.
 
 ## Structure
 
@@ -38,8 +40,9 @@ En ligne : https://wez0rhd.github.io/quiz-eclair/
 - `manifest.webmanifest` + `sw.js` : PWA (installation + hors-ligne une fois hébergé).
 - `icons/` : icônes PWA ; `og-image.png` : aperçu des liens partagés.
 - `tools/make-icons.js` : regénère icônes et image OG (`npm run icons`).
-- `test/logic-check.js` : contrôles du pool, du tirage, des codes, des meta et des icônes.
+- `test/logic-check.js` : contrôles des données (cartes, ennemis, bâtiments, événements), des ids, des meta et des icônes.
 - `package.json` : scripts `npm test` / `npm run icons` (zéro dépendance). `LICENSE` : MIT.
+- `legacy/blitz.html` : ancien mini-jeu d'emojis, conservé tel quel.
 - `.audit/` : registre et checkpoint de l'audit interne.
 
 ## Vérifier
@@ -48,4 +51,4 @@ En ligne : https://wez0rhd.github.io/quiz-eclair/
 npm test
 ```
 
-Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; pool d'énigmes ; tirage déterministe des manches quiz et blitz (stages, tailles de grille) ; format des codes ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
+Zéro dépendance : syntaxe du jeu, du service worker et du générateur d'icônes ; intégrité des données de jeu ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.

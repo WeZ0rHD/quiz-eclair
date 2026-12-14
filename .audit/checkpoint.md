@@ -1,13 +1,25 @@
-# Checkpoint audit — Quiz Éclair v4.0.0 (2026-12-14, pivot Blitz + refonte visuelle)
+# Checkpoint audit — Quiz Éclair v6.0.0 (2026-12-14, BASTION « Sang & Serment »)
 
-## Refonte visuelle v4 (feedback : habillage v1→v3 jugé « AI slop »)
+## V6 (retour : « trop basique, montre tes compétences sur une vraie app »)
 
-- Direction « poster papier/encre » : fond crème pointillé, noir épais,
-  ombres franches décalées, jaune/orange plats, ticker défilant.
-  Zéro dégradé, zéro halo, zéro glassmorphism (bloc CSS « V4 THEME »).
-- Historique des 5 derniers blitz affiché sur l'accueil (localStorage).
+- **Carte de donjon ramifiée (DAG)** 7×4 générée par palier, arêtes SVG, chemin parcouru,
+  nœuds disponibles ; remplace les deux portes aléatoires.
+- **3 héros** (Lame/Ombre/Arcaniste) avec paquets de départ et passifs distincts.
+- **Contenu** : 28 cartes (Épuisement, soin, énergie, Épines, Métal…), 16 ennemis (intentions
+  poison/affaiblissement), **phases de boss** à 50 % de PV, 10 reliques, 6 potions.
+- **Événements pilotés par les données** (7), effets structurés sérialisables, étapes et
+  amélioration de carte différée, sauvegarde possible en cours d'événement.
+- **Méta** : succès (10), réglages (animations, réinitialisation), ascension, stats étendues.
+- **Migration de sauvegarde v1 → v2** (progression conservée, run incompatible abandonné).
+- **Siège enrichi** : monstres blindés et soigneurs, renforcement des tours pendant le siège.
+- Tests : logique (28 cartes, 16 ennemis, 5 bâtiments) + smoke complet (héros, carte, combat,
+  boutique, événement, phase de boss, reprise, siège, migration) + captures.
 
-## Pivot v3 (feedback : v2 jugée trop simple/générique)
+## V5 (retour : « les mêmes jeux un peu nuls »)
+
+- Bastion complet : roguelike de cartes + donjon + tower defense + idle, en un fichier.
+
+## État
 
 - Cœur de jeu remplacé : **Blitz 30 s** — viser l'emoji cible parmi des leurres,
   combos ×1→×5, erreur = −2 s, difficulté par progression (3×3 quelconque →
@@ -22,7 +34,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v4.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v6.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

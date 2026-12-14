@@ -15,5 +15,12 @@ V3-2,Produit,Boucle virale: code manuel remplace par lien de defi en un tap,Corr
 V3-3,Simplification,Suppression accueil: bouton survie, defi quiz quotidien et saisie de code,Corrigé,Moyenne,"grep: plus aucune reference btnDaily/btnSurvival/btnCode/codeRow",Surface inutile,Retrait HTML/JS/CSS associe (chemins survie internes conserves mais inaccessibles),V3-1
 V4-1,Design,Direction visuelle v1-v3 héritée (dégradé sombre violet/cyan, halos, glass) jugée « AI slop »,Corrigé+Testé,Profonde,"feedback utilisateur; captures v3",Identité générique indistinguable d'un template généré,Thème poster papier/encre (bloc CSS V4 en override): fond crème pointillé, bordures noires 2px, ombres franches, jaune/orange plats, ticker défilant, zéro dégradé/glow/glass,V3-1
 V4-2,Produit,Aucune trace de progression visible entre les parties,Corrigé+Testé,Moyenne,"best scores seuls affiches",Boucle de rejouabilite faible,Historique des 5 derniers blitz sur l'accueil (localStorage),V3-1
+V6-1,Jeu,Structure de donjon trop plate (2 portes aleatoires),Corrigé+Testé,Profonde,"index.html genMap/isAvailable/enterNode",Roguelike sans choix de route,Carte ramifiee DAG 7x4 avec aretes SVG et chemin parcouru,V5
+V6-2,Jeu,Aucune identite de personnage,Corrigé+Testé,Profonde,"HEROES + openHeroSelect + passifs",Rejouabilite faible,3 heros avec paquets et passifs distincts,V5
+V6-3,Jeu,Pool de contenu trop mince,Corrigé+Testé,Profonde,"CARDS 28, ENEMIES 16, RELICS 10, POTIONS 6",Profondeur insuffisante,Extension + phases de boss + nouveaux statuts,V5
+V6-4,Jeu,Evenements rigides (switch procedural),Corrigé+Testé,Moyenne,"EVENTS data + applyEventEffect",Non extensible,Moteur d'effets structures serialisables + etapes,V5
+V6-5,Produit,Pas de suivi long terme,Corrigé+Testé,Moyenne,"succes, ascension, stats",Retention faible,10 succes + ascension + reglages,V5
+V6-6,Donnees,Sauvegarde v1 incompatible avec la V6,Corrigé+Testé,Profonde,"migrateSave",Perte de progression inacceptable,Migration v1->v2 conservee et testee,V5
+V6-7,Jeu,Siege trop simple,Corrigé,Moyenne,"monstres blindes/soigneurs, siegeBoost",Variete faible,Enrichissement du tower defense,V5
 
 

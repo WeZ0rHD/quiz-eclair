@@ -38,12 +38,12 @@ if (D.CARDS) {
     if (!types.has(c.type)) fail("card bad type: " + id);
     if (!rarities.has(c.rarity)) fail("card bad rarity: " + id);
     if (!Number.isInteger(c.cost) || c.cost < 0) fail("card bad cost: " + id);
-    const effects = ["dmg", "block", "draw", "hits"].filter(k => c[k] !== undefined);
+    const effects = ["dmg", "block", "draw", "hits", "energy", "heal"].filter(k => c[k] !== undefined);
     if (!effects.length && !c.apply && !c.buff) fail("card has no effect: " + id);
     for (const k of Object.keys(c.apply || {})) if (!D.STATUS_NAMES[k]) fail("card unknown status " + k + ": " + id);
     for (const k of Object.keys(c.buff || {})) if (!D.BUFF_NAMES[k]) fail("card unknown buff " + k + ": " + id);
     if (c.up) {
-      for (const k of ["dmg", "block", "draw", "hits"]) {
+      for (const k of ["dmg", "block", "draw", "hits", "energy", "heal"]) {
         if (c.up[k] !== undefined && c[k] !== undefined && c.up[k] < c[k]) fail("card upgrade lowers " + k + ": " + id);
       }
       for (const k of Object.keys(c.up.apply || {})) if (!D.STATUS_NAMES[k]) fail("upgraded card unknown status " + k + ": " + id);
@@ -55,7 +55,7 @@ if (D.CARDS) {
 
 // 5) enemies
 if (D.ENEMIES) {
-  const intents = new Set(["attack", "block", "buff", "debuff"]);
+  const intents = new Set(["attack", "block", "buff", "debuff", "poison", "weaken"]);
   for (const [id, e] of Object.entries(D.ENEMIES)) {
     if (!e.name || !e.emoji) fail("enemy missing name/emoji: " + id);
     if (!(e.hp > 0) || !(e.atk > 0)) fail("enemy bad stats: " + id);
@@ -125,7 +125,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v5"/.test(sw)) fail("service worker cache not bumped to v5");
+if (!/const CACHE = "quiz-eclair-v6"/.test(sw)) fail("service worker cache not bumped to v6");
 
 // 12) payload budget
 const total = ["index.html", "sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
