@@ -130,23 +130,31 @@ const BOLT = [
 
 function drawBolt(cv, cx, cy, scale) {
   const pts = BOLT.map(([x, y]) => [cx + (x - 0.5) * scale, cy + (y - 0.5) * scale]);
-  const yellow = hex("#fde047");
-  fillPolygon(cv, pts, () => [...yellow, 255]);
+  const gold = hex("#d8a544");
+  fillPolygon(cv, pts, () => [...gold, 255]);
 }
 
 function icon(size, { maskable = false, rounded = true } = {}) {
   const S = 3; // supersampling
   const cv = canvas(size * S, size * S);
   const W = cv.w;
-  const purple = hex("#6d28d9");
-  const cyan = hex("#0891b2");
+  const inkA = hex("#241a12");
+  const inkB = hex("#4a3520");
   const radius = rounded && !maskable ? W * 0.22 : 0;
 
   fillRoundedRect(cv, 0, 0, W, W, radius, (x, y) => {
     const t = (x / W + y / W) / 2;
-    return [lerp(purple[0], cyan[0], t), lerp(purple[1], cyan[1], t), lerp(purple[2], cyan[2], t), 255];
+    return [lerp(inkA[0], inkB[0], t), lerp(inkA[1], inkB[1], t), lerp(inkA[2], inkB[2], t), 255];
   });
-  drawBolt(cv, W / 2, W / 2, W * (maskable ? 0.62 : 0.74));
+  // blood-red disc behind the bolt
+  const cx = W / 2, cy = W / 2, rr = W * (maskable ? 0.34 : 0.38);
+  for (let y = Math.floor(cy - rr); y < Math.ceil(cy + rr); y++) {
+    for (let x = Math.floor(cx - rr); x < Math.ceil(cx + rr); x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= rr) blend(cv, x, y, 0xb3, 0x26, 0x2b, 255);
+    }
+  }
+  drawBolt(cv, W / 2, W / 2, W * (maskable ? 0.58 : 0.7));
   return downsample(cv, S);
 }
 
@@ -154,17 +162,17 @@ function ogImage() {
   const S = 2; // supersampling for smooth edges
   const w = 1200 * S, h = 630 * S;
   const cv = canvas(w, h);
-  const bg = hex("#070b14");
-  const glowA = hex("#7c3aed"), glowB = hex("#22d3ee");
+  const bg = hex("#17120e");
+  const glowA = hex("#b3262b"), glowB = hex("#d8a544");
   const k = (v) => v * S;
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       let r = bg[0], g = bg[1], b = bg[2];
       const dA = Math.hypot(x - k(980), y - k(90)) / k(620);
-      if (dA < 1) { const t = (1 - dA) * 0.35; r += glowA[0] * t; g += glowA[1] * t; b += glowA[2] * t; }
+      if (dA < 1) { const t = (1 - dA) * 0.42; r += glowA[0] * t; g += glowA[1] * t; b += glowA[2] * t; }
       const dB = Math.hypot(x - k(140), y - k(620)) / k(560);
-      if (dB < 1) { const t = (1 - dB) * 0.28; r += glowB[0] * t; g += glowB[1] * t; b += glowB[2] * t; }
+      if (dB < 1) { const t = (1 - dB) * 0.30; r += glowB[0] * t; g += glowB[1] * t; b += glowB[2] * t; }
       const i = (y * w + x) * 4;
       cv.data[i] = Math.min(255, r); cv.data[i + 1] = Math.min(255, g); cv.data[i + 2] = Math.min(255, b); cv.data[i + 3] = 255;
     }
@@ -175,11 +183,12 @@ function ogImage() {
   const reds = [2, 6];
   const cell = k(84), gap = k(16), cols = 5;
   const gx = k(860), gy = k(315);
+  const parchment = hex("#efe3c8");
   for (let i = 0; i < 10; i++) {
     const cx = gx + (i % cols - (cols - 1) / 2) * (cell + gap);
     const cy = gy + (Math.floor(i / cols) - 0.5) * (cell + gap);
-    const color = reds.includes(i) ? hex("#fb7185") : hex("#34d399");
-    fillRoundedRect(cv, cx - cell / 2, cy - cell / 2, cx + cell / 2, cy + cell / 2, k(18),
+    const color = reds.includes(i) ? hex("#b3262b") : parchment;
+    fillRoundedRect(cv, cx - cell / 2, cy - cell / 2, cx + cell / 2, cy + cell / 2, k(14),
       () => [color[0], color[1], color[2], 235]);
   }
   return downsample(cv, S);

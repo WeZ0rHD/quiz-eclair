@@ -1,8 +1,8 @@
 {
   "name": "quiz-eclair",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
-  "description": "Quiz Éclair — petit jeu viral d'énigmes d'emojis (PWA, hors-ligne, zéro dépendance).",
+  "description": "BASTION — roguelike de cartes, donjon, défense du bastion et empire oisif (PWA, hors-ligne, zéro dépendance).",
   "scripts": {
     "test": "node test/logic-check.js",
     "icons": "node tools/make-icons.js"

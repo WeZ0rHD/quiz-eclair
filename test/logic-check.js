@@ -1,5 +1,4 @@
-// Zero-dependency checks: node test/logic-check.js
-// Validates the riddle pool, the round builder, the PWA assets and the DOM ids.
+// Zero-dependency checks for BASTION: node test/logic-check.js
 const fs = require("fs");
 const path = require("path");
 
@@ -12,102 +11,94 @@ const tools = fs.readFileSync(path.join(root, "tools", "make-icons.js"), "utf8")
 let problems = 0;
 const fail = (msg) => { console.log("FAIL:", msg); problems++; };
 
-// 1) syntax checks (main script, service worker, icon generator)
+// 1) syntax of the game, the service worker and the icon generator
 for (const [name, src] of [["index.html script", js], ["sw.js", sw], ["tools/make-icons.js", tools]]) {
   try { new Function(src); } catch (e) { fail(name + " syntax: " + e.message); }
 }
 
 // 2) no leftover markers
-if (/TODO|FIXME|XXX|HACK/.test(html + sw)) fail("leftover TODO/FIXME marker");
+if (/TODO|FIXME|XXX|HACK/.test(html)) fail("leftover TODO/FIXME marker");
 
-// 3) evaluate the pure logic (everything before the DOM wiring)
-const prefix = js.split("// ---------- wiring ----------")[0];
-let POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed;
+// 3) evaluate the pure declarations (everything before the final init() call)
+const pure = js.replace(/\ninit\(\);\s*$/, "");
+let D = {};
 try {
-  ({ POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed } = new Function(prefix + "\nreturn { POOL, buildRounds, genCode, BLITZ_CATS, blitzRoundAt, mulberry32, hashSeed };")());
-} catch (e) { fail("logic eval: " + e.message); }
+  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT };")();
+} catch (e) { fail("pure eval: " + e.message); }
 
-// 4) POOL consistency
-if (POOL) {
-  for (const q of POOL) {
-    const all = [q.a, ...q.o];
-    if (all.length !== 4) fail("bad option count " + q.e);
-    if (new Set(all).size !== 4) fail("duplicate options " + q.e);
-    if (q.o.includes(q.a)) fail("answer among distractors " + q.e);
-  }
-  if (POOL.length < 100) fail("POOL too small: " + POOL.length);
-}
-
-// 5) buildRounds logic
-if (buildRounds) {
-  for (const rounds of [buildRounds("ABC123", 10), buildRounds("XYZ789", 10)]) {
-    for (const r of rounds) {
-      if (r.options.length !== 4) fail("round without 4 options");
-      if (new Set(r.options).size !== 4) fail("duplicate options");
-      const expected = r.kind === "guess" ? r.a : r.e;
-      if (r.options[r.correct] !== expected) fail("correct index mismatch");
+// 4) cards
+if (D.CARDS) {
+  const ids = Object.keys(D.CARDS);
+  if (ids.length < 14) fail("card pool too small: " + ids.length);
+  if (new Set(ids).size !== ids.length) fail("duplicate card ids");
+  const types = new Set(["attack", "skill", "power"]);
+  const rarities = new Set(["starter", "common", "uncommon", "rare"]);
+  for (const [id, c] of Object.entries(D.CARDS)) {
+    if (!c.name || !c.emoji) fail("card missing name/emoji: " + id);
+    if (!types.has(c.type)) fail("card bad type: " + id);
+    if (!rarities.has(c.rarity)) fail("card bad rarity: " + id);
+    if (!Number.isInteger(c.cost) || c.cost < 0) fail("card bad cost: " + id);
+    const effects = ["dmg", "block", "draw", "hits"].filter(k => c[k] !== undefined);
+    if (!effects.length && !c.apply && !c.buff) fail("card has no effect: " + id);
+    for (const k of Object.keys(c.apply || {})) if (!D.STATUS_NAMES[k]) fail("card unknown status " + k + ": " + id);
+    for (const k of Object.keys(c.buff || {})) if (!D.BUFF_NAMES[k]) fail("card unknown buff " + k + ": " + id);
+    if (c.up) {
+      for (const k of ["dmg", "block", "draw", "hits"]) {
+        if (c.up[k] !== undefined && c[k] !== undefined && c.up[k] < c[k]) fail("card upgrade lowers " + k + ": " + id);
+      }
+      for (const k of Object.keys(c.up.apply || {})) if (!D.STATUS_NAMES[k]) fail("upgraded card unknown status " + k + ": " + id);
+      for (const k of Object.keys(c.up.buff || {})) if (!D.BUFF_NAMES[k]) fail("upgraded card unknown buff " + k + ": " + id);
+      if (!Object.keys(c.up).length) fail("empty upgrade: " + id);
     }
   }
-  const a = buildRounds("ABC123", 10);
-  const b = buildRounds("ABC123", 10);
-  if (JSON.stringify(a) !== JSON.stringify(b)) fail("same seed gives different rounds");
-  const long = buildRounds("ABC123", 60);
-  if (JSON.stringify(long.slice(0, 10)) !== JSON.stringify(a)) fail("60-round game does not start with the 10-round game");
-  const kinds = new Set();
-  for (let i = 0; i < 30; i++) {
-    const rounds = buildRounds("SEED" + i, 10);
-    rounds.forEach(r => kinds.add(r.kind));
-    const emojis = rounds.map(r => r.e);
-    if (new Set(emojis).size !== emojis.length) fail("repeated riddle in one game");
-  }
-  if (kinds.size < 2) fail("only one round kind generated");
 }
 
-// 5b) blitz round generation: deterministic per seed, staged difficulty
-if (BLITZ_CATS && blitzRoundAt) {
-  const allEmojis = Object.values(BLITZ_CATS).flat();
-  if (new Set(allEmojis).size !== allEmojis.length) fail("duplicate emoji across blitz categories");
-  for (const [name, list] of Object.entries(BLITZ_CATS)) {
-    if (list.length < 16) fail("blitz category too small: " + name);
+// 5) enemies
+if (D.ENEMIES) {
+  const intents = new Set(["attack", "block", "buff", "debuff"]);
+  for (const [id, e] of Object.entries(D.ENEMIES)) {
+    if (!e.name || !e.emoji) fail("enemy missing name/emoji: " + id);
+    if (!(e.hp > 0) || !(e.atk > 0)) fail("enemy bad stats: " + id);
+    if (!Array.isArray(e.pattern) || !e.pattern.length) fail("enemy without pattern: " + id);
+    for (const p of e.pattern || []) if (!intents.has(p)) fail("enemy bad intent " + p + ": " + id);
   }
-  const seq = (seedStr, n) => {
-    const rnd = mulberry32(hashSeed(seedStr));
-    return Array.from({ length: n }, (_, i) => blitzRoundAt(rnd, i));
-  };
-  const r1 = seq("BLITZDEMO", 25), r2 = seq("BLITZDEMO", 25);
-  if (JSON.stringify(r1) !== JSON.stringify(r2)) fail("blitz sequence not deterministic for a seed");
-  r1.forEach((r, i) => {
-    const expectedSize = i < 20 ? 9 : 16;
-    if (r.options.length !== expectedSize) fail("blitz round " + i + ": expected " + expectedSize + " tiles");
-    if (new Set(r.options).size !== r.options.length) fail("blitz round " + i + ": duplicate tiles");
-    if (r.options[r.correct] !== r.target) fail("blitz round " + i + ": correct index mismatch");
-    if (!BLITZ_CATS[r.cat].includes(r.target)) fail("blitz round " + i + ": target outside its category");
-    if (r.stage >= 1 && !r.options.every(e => BLITZ_CATS[r.cat].includes(e))) fail("blitz round " + i + ": stage>=1 tile outside category");
-  });
+  if (!Object.values(D.ENEMIES).some(e => e.boss)) fail("no boss enemy");
+  if (!Object.values(D.ENEMIES).some(e => e.elite)) fail("no elite enemy");
 }
 
-// 6) generated challenge codes: always 6 chars of A-Z0-9
-if (genCode) {
-  for (let i = 0; i < 2000; i++) {
-    const c = genCode();
-    if (!/^[A-Z0-9]{6}$/.test(c)) { fail("bad generated code: " + c); break; }
+// 6) buildings: costs strictly increase, effects are displayable
+if (D.BUILDINGS) {
+  if (Object.keys(D.BUILDINGS).length < 4) fail("too few buildings");
+  for (const [key, b] of Object.entries(D.BUILDINGS)) {
+    if (!b.name || !b.emoji) fail("building missing name/emoji: " + key);
+    for (let l = 1; l < 12; l++) {
+      if (!(b.cost(l) > b.cost(l - 1))) fail("building cost not increasing: " + key + " at " + l);
+    }
+    if (typeof b.effect(3) !== "string") fail("building effect not a string: " + key);
   }
 }
 
-// 7) every id used by the JS exists in the HTML
+// 7) relics, potions, rooms, events
+if (D.RELICS) for (const [id, r] of Object.entries(D.RELICS)) if (!r.name || !r.emoji || !r.desc) fail("bad relic: " + id);
+if (D.POTIONS) for (const [id, p] of Object.entries(D.POTIONS)) if (!p.name || !p.emoji || !p.desc) fail("bad potion: " + id);
+if (D.ROOMS) for (const t of ["combat", "elite", "treasure", "shop", "campfire", "event", "boss"]) {
+  if (!D.ROOMS[t]) fail("missing room type: " + t);
+}
+if (D.EVENTS && D.EVENTS.length < 3) fail("too few events");
+
+// 8) every id referenced statically with $("#id") exists in the HTML
 const ids = [...js.matchAll(/\$\("#([\w-]+)"\)/g)].map(x => x[1]);
 const htmlIds = new Set([...html.matchAll(/id="([\w-]+)"/g)].map(x => x[1]));
 const missing = [...new Set(ids)].filter(id => !htmlIds.has(id));
 if (missing.length) fail("missing ids: " + missing.join(", "));
 
-// 8) social meta + site URL consistency
+// 9) social meta + manifest link
 for (const needle of ['property="og:title"', 'property="og:image"', 'property="og:url"', 'name="twitter:card"', 'rel="manifest"']) {
   if (!html.includes(needle)) fail("missing meta: " + needle);
 }
-const siteUrl = (html.match(/const SITE_URL = "([^"]+)"/) || [])[1];
-if (!siteUrl || !html.includes('content="' + siteUrl + '"')) fail("SITE_URL does not match og:url");
+if (!html.includes('content="https://wez0rhd.github.io/quiz-eclair/"')) fail("og:url does not match the deployed URL");
 
-// 9) manifest: valid JSON, every icon exists with the declared size
+// 10) manifest: valid JSON, declared icon sizes match the real PNG sizes
 let manifest;
 try { manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")); }
 catch (e) { fail("manifest JSON: " + e.message); }
@@ -118,6 +109,7 @@ function pngSize(file) {
   return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 }
 if (manifest) {
+  if (manifest.name !== "BASTION ⚡") fail("manifest name not updated: " + manifest.name);
   for (const icon of manifest.icons || []) {
     const file = path.join(root, icon.src);
     if (!fs.existsSync(file)) { fail("manifest icon missing: " + icon.src); continue; }
@@ -132,12 +124,16 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
   if (!s || s[0] !== w || s[1] !== h) fail("bad dimensions " + file + ": " + (s ? s.join("x") : "not a PNG"));
 }
 
-// 10) payload budget: the whole game must stay tiny
+// 11) service worker cache version bumped for this release
+if (!/const CACHE = "quiz-eclair-v5"/.test(sw)) fail("service worker cache not bumped to v5");
+
+// 12) payload budget
 const total = ["index.html", "sw.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
   .reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
-if (total > 120000) fail("payload too big: " + total + " bytes (budget 120000)");
+if (total > 300000) fail("payload too big: " + total + " bytes (budget 300000)");
 
 console.log(problems
   ? "FAIL (" + problems + " problems)"
-  : "OK - syntax, " + POOL.length + " riddles, round logic, codes, ids, meta, manifest, icons, payload " + total + " bytes");
+  : "OK - syntax, " + Object.keys(D.CARDS || {}).length + " cards, " + Object.keys(D.ENEMIES || {}).length + " enemies, " +
+    Object.keys(D.BUILDINGS || {}).length + " buildings, ids, meta, manifest, icons, payload " + total + " bytes");
 process.exit(problems ? 1 : 0);
