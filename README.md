@@ -27,25 +27,29 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 
 ## Détails
 
-- **34 cartes**, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 11 succès.
+- **44 cartes**, 26 ennemis, 15 reliques, 6 potions, 12 événements à choix, 11 succès.
 - **Une expédition a une fin** : conquérir les 3 paliers déclenche la Victoire, débloque l'Ascension suivante et une prime de cristaux.
+- **Mode infini** : après une première victoire, l'expédition sans fin repousse la limite palier après palier ; la profondeur et la graine sont archivées.
+- **Collection** : les cartes rares se débloquent par exploits (victoires, boss, sièges, étages, ascension) ; le codex affiche les conditions.
+- **Bénédictions du bastion** : au départ, dépense 60 💎 pour un bonus (PV, or, potion, relique ou deux améliorations). Jamais en défi du jour.
 - **Graines reproductibles** : chaque expédition a une graine (affichée, copiable, éditable). Une même graine rejoue le même donjon, le même butin et les mêmes tirages ; l'état du PRNG est sauvegardé au milieu d'un combat.
 - **Défi du jour** : une graine UTC commune à tous, équipement normalisé et sans ascension, avec résultat partageable.
 - **Partage** : lien `#r=GRAINE`, résumé de run copiable (héros, étage, monstres, ascension, graine).
-- **Historique** : les 8 dernières expéditions, avec graine rejouable et lien copiable.
+- **Historique et tableau de bord** : les 8 dernières expéditions, graine rejouable, taux de victoire par héros, étage moyen, meilleur étage. Tout reste local.
 - **Marchand de services** : acheter une carte, une potion, purger, **améliorer**, **transformer** ou **dupliquer** une carte.
+- **Arène d'entraînement** : un combat sans récompense ni historique pour tester un deck.
 - **Dégâts lisibles** : décomposition base + Force + Faiblesse/Vulnérabilité, ligne de calcul en combat, nombres flottants et impacts.
-- **Son procédural (WebAudio)** et vibrations, désactivables dans les réglages. Aucun fichier audio.
+- **Son procédural (WebAudio)** et vibrations, désactivables ; **musique ambiante procédurale** optionnelle (aucun fichier audio).
 - **Export / import de sauvegarde** depuis les réglages (texte JSON), en plus de la sauvegarde locale automatique.
 - **Onboarding** au premier lancement + aide accessible via ❔ dans l'en-tête.
 - **Mise à jour PWA** : une barre propose de recharger quand une nouvelle version est disponible ; indicateur hors-ligne dans l'en-tête.
-- **Réglages d'affichage** : réduire les animations, texte large, contraste élevé, son, vibrations.
+- **Réglages** : réduire les animations, texte large, contraste élevé, son, musique, vibrations.
 - **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Qualité adaptative (pixel ratio réduit si le framerate chute), pause onglet masqué. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
-- **Codex** : cartes, reliques, potions, ennemis et succès consultables.
+- **Codex** : cartes (verrouillées incluses), reliques, potions, ennemis, événements et succès consultables.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
 - Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
 - **Ascension 0 à 10** : PV et ATQ ennemis, or de départ, potions et soin après boss évoluent par rang ; le rang est figé au début de la run.
-- Clavier desktop : `1`-`9` jouent les cartes, `E` finit le tour, `Échap` ferme/suspend.
+- Clavier desktop : `1`-`9` jouent les cartes, `←`/`→` puis `Entrée` choisissent une cible, `E` finit le tour, `Échap` ferme/suspend.
 - Tout reste sur l'appareil, aucune donnée envoyée.
 
 ## Structure

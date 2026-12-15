@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17120e">
-<meta name="description" content="BASTION : roguelike de cartes, donjon procédural à graines, défense du bastion et empire oisif. Défi du jour, deckbuilding, expéditions partageables, 100 % hors-ligne.">
+<meta name="description" content="BASTION : roguelike de cartes, donjon procédural à graines, défense du bastion et empire oisif. Défi du jour, collection, mode infini, expéditions partageables, 100 % hors-ligne.">
 <title>BASTION ⚡</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="BASTION">
 <meta property="og:type" content="website">
 <meta property="og:title" content="BASTION ⚡">
-<meta property="og:description" content="Roguelike de cartes + donjon à graines + défense du bastion. Défi du jour, deckbuilding, expéditions partageables, 100 % hors-ligne.">
+<meta property="og:description" content="Roguelike de cartes + donjon à graines + défense du bastion. Défi du jour, collection, mode infini, expéditions partageables, 100 % hors-ligne.">
 <meta property="og:url" content="https://wez0rhd.github.io/quiz-eclair/">
 <meta property="og:image" content="https://wez0rhd.github.io/quiz-eclair/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -178,6 +178,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
   transition:border-color .15s, transform .1s;
 }
 .enemy.targetable{border-color:var(--gold);cursor:crosshair;animation:pulseTarget 1s ease-in-out infinite}
+.enemy.selected{border-color:var(--paper);box-shadow:0 0 0 3px var(--gold),0 0 22px rgba(216,165,68,.35);animation:none;transform:translateY(-3px)}
 @keyframes pulseTarget{50%{transform:translateY(-3px)}}
 .enemy.dead{opacity:.25;filter:grayscale(1)}
 .enemy-intent{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:#2c231b;border:1px solid var(--line2);white-space:nowrap}
@@ -298,6 +299,22 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
 .seed-row{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
 .seed-row > span{font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .seed-input{flex:1;min-width:0;background:#16110d;color:var(--paper);border:2px solid var(--line2);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.boon-box{margin:12px 0 6px;padding:10px;border:1px solid var(--line2);border-radius:10px;background:#1c1510}
+.boon-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:800;font-size:12.5px;color:var(--gold);margin-bottom:8px}
+.boon-head span{font-size:11px;color:var(--mut);font-weight:600}
+.boon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}
+.boon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:9px;border:2px solid var(--line2);background:#241b15;color:var(--paper);font:inherit;cursor:pointer;text-align:center}
+.boon:hover:not(:disabled){border-color:var(--gold)}
+.boon.on{border-color:var(--gold);background:#332713;box-shadow:0 0 0 2px rgba(216,165,68,.25)}
+.boon:disabled{opacity:.4;cursor:default}
+.boon-emoji{font-size:20px;line-height:1}
+.boon-name{font-size:12px;font-weight:800}
+.boon-desc{font-size:10.5px;color:var(--mut);line-height:1.25}
+.dash-row{display:flex;align-items:center;gap:8px;padding:5px 0}
+.dash-hero{flex:none;width:92px;font-size:12px;font-weight:800}
+.dash-bar{flex:1;height:9px;border-radius:5px;background:#161009;border:1px solid var(--line2);overflow:hidden}
+.dash-bar i{display:block;height:100%;background:linear-gradient(90deg,#8f2025,#d9a544)}
+.dash-num{flex:none;width:100px;text-align:right;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
 .seed-line{margin-top:10px}
 .history-list{display:flex;flex-direction:column;gap:2px}
 .history-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
@@ -448,12 +465,15 @@ body.reduce-motion .fx-stage{display:none}
           <button class="btn primary big" data-act="newRun" id="btnNewRun">🗝️ Plonger dans le donjon</button>
           <button class="btn" data-act="resumeRun" id="btnResume" hidden>⏳ Reprendre l'expédition</button>
           <button class="btn" data-act="startDaily">🎯 Défi du jour <span class="rate" id="dailyTag"></span></button>
+          <button class="btn" data-act="startEndless" id="btnEndless" hidden>♾️ Expédition sans fin</button>
           <button class="btn" data-act="defend">🛡️ Défendre le bastion</button>
           <button class="btn ghost" data-act="openHistory">📜 Historique des expéditions</button>
+          <button class="btn ghost" data-act="startSandbox">🧪 Arène d'entraînement</button>
         </div>
         <div class="run-summary" id="bastionSummary"></div>
       </div>
       <div class="panel" id="heroPanel"></div>
+      <div class="panel" id="dashboardPanel"></div>
       <div class="panel">
         <h2>⚒️ Bâtiments <span id="idleRate" class="rate"></span></h2>
         <div id="buildings"></div>
@@ -616,13 +636,78 @@ const CARDS = {
   berserk:{ name:"Berserk", emoji:"😤", type:"power", cost:1, selfDmg:3, buff:{ strength:3 }, rarity:"uncommon", up:{ buff:{ strength:4 } } },
   reaper: { name:"Faucheuse", emoji:"⚰️", type:"attack", cost:2, dmg:9, heal:9, target:true, rarity:"rare", up:{ dmg:12, heal:12 } },
   storm:  { name:"Orage", emoji:"🌩️", type:"attack", cost:3, dmg:3, hits:3, aoe:true, rarity:"rare", up:{ dmg:4 } },
-  gambit: { name:"Quitte ou double", emoji:"🎲", type:"attack", cost:0, dmg:9, selfDmg:4, target:true, rarity:"uncommon", up:{ dmg:13 } }
+  gambit: { name:"Quitte ou double", emoji:"🎲", type:"attack", cost:0, dmg:9, selfDmg:4, target:true, rarity:"uncommon", up:{ dmg:13 } },
+  // second wave: more archetype tools
+  spark:  { name:"Étincelle", emoji:"✨", type:"attack", cost:0, dmg:3, target:true, rarity:"common", up:{ dmg:5 } },
+  focus:  { name:"Concentration", emoji:"🎯", type:"skill", cost:0, block:4, draw:1, rarity:"common", up:{ block:6 } },
+  toxin:  { name:"Toxine", emoji:"🧪", type:"attack", cost:1, dmg:3, apply:{ poison:3 }, target:true, rarity:"uncommon", up:{ dmg:5, apply:{ poison:4 } } },
+  riposte:{ name:"Riposte", emoji:"🗡️", type:"skill", cost:1, block:7, buff:{ thorns:2 }, rarity:"uncommon", up:{ block:10, buff:{ thorns:3 } } },
+  siphon: { name:"Siphon", emoji:"🩸", type:"attack", cost:1, dmg:5, heal:4, target:true, rarity:"uncommon", up:{ dmg:7, heal:6 } },
+  overcharge:{ name:"Surmultiplication", emoji:"🔌", type:"skill", cost:0, energy:1, draw:1, exhaust:true, rarity:"uncommon", up:{ draw:2 } },
+  cataclysm:{ name:"Cataclysme", emoji:"🌋", type:"attack", cost:3, dmg:9, aoe:true, apply:{ vulnerable:2 }, rarity:"rare", up:{ dmg:13, apply:{ vulnerable:3 } } },
+  vampire:{ name:"Vampire", emoji:"🧛", type:"attack", cost:2, dmg:8, heal:6, selfDmg:2, target:true, rarity:"rare", up:{ dmg:11, heal:9 } },
+  juggernaut:{ name:"Juggernaut", emoji:"🛡️", type:"power", cost:2, buff:{ metallicize:4, thorns:3 }, rarity:"rare", up:{ buff:{ metallicize:5, thorns:4 } } },
+  timewarp:{ name:"Distorsion", emoji:"⏳", type:"skill", cost:2, draw:3, energy:1, exhaust:true, rarity:"rare", up:{ energy:2 } }
 };
 
 const STATUS_NAMES = { poison:"Poison", weak:"Faiblesse", vulnerable:"Vulnérable" };
 const BUFF_NAMES = { strength:"Force", regen:"Régén.", thorns:"Épines", metallicize:"Métal" };
+const TYPE_LABELS = { attack:"Attaque", skill:"Compétence", power:"Pouvoir" };
+const RARITY_LABELS = { starter:"Départ", common:"Commune", uncommon:"Peu commune", rare:"Rare" };
 const RARITY_WEIGHT = { common:6, uncommon:3, rare:1 };
 const RARITY_PRICE = { common:45, uncommon:65, rare:95 };
+
+// Collection: rare cards are earned through play, not bought. Unlocks are
+// derived from existing stats, so old saves need no extra flag.
+const CARD_UNLOCKS = {
+  fury:      { stat:"runsWon",  need:1, label:"Terminer 1 expédition" },
+  nova:      { stat:"bosses",   need:2, label:"Vaincre 2 boss" },
+  phoenix:   { stat:"runsWon",  need:2, label:"Terminer 2 expéditions" },
+  plague:    { stat:"kills",    need:50, label:"Vaincre 50 monstres" },
+  fortress:  { stat:"siegeWins",need:2, label:"Repousser 2 sièges" },
+  storm:     { stat:"bestFloor",need:3, label:"Atteindre l'étage 3" },
+  reaper:    { stat:"runsWon",  need:3, label:"Terminer 3 expéditions" },
+  cataclysm: { stat:"bestFloor",need:4, label:"Atteindre l'étage 4 (mode infini)" },
+  juggernaut:{ stat:"siegeWins",need:5, label:"Repousser 5 sièges" },
+  timewarp:  { stat:"ascension",need:3, label:"Ascension 3" }
+};
+function cardUnlocked(id){
+  const u = CARD_UNLOCKS[id];
+  if (!u) return true;
+  const value = u.stat === "ascension" ? (S.meta.ascension || 0) : (S.meta.stats[u.stat] || 0);
+  return value >= u.need;
+}
+function cardUnlockText(id){
+  const u = CARD_UNLOCKS[id];
+  return u ? u.label : "";
+}
+
+// Bastion blessings: spend idle crystals for a starting advantage. The cost
+// is paid once at run start; each blessing is optional.
+const BOON_COST = 60;
+const BLESSINGS = {
+  vigor:    { emoji:"❤️", name:"Vigueur", desc:"+15 PV maximum",
+              apply(r){ r.maxHp += 15; r.hp += 15; } },
+  fortune:  { emoji:"🪙", name:"Fortune", desc:"+50 or de départ",
+              apply(r){ r.gold += 50; } },
+  alchemy:  { emoji:"🧪", name:"Alchimie", desc:"+1 potion aléatoire",
+              apply(r, rng){ if (r.potions.length < r.potionSlots){ const pool = Object.keys(POTIONS); r.potions.push(pool[Math.floor(rng() * pool.length)]); } } },
+  relic:    { emoji:"🏺", name:"Relique ancienne", desc:"Une relique au hasard",
+              apply(r, rng){ const pool = Object.keys(RELICS).filter(id => !r.relics.includes(id)); if (pool.length) applyRelic(pool[Math.floor(rng() * pool.length)]); } },
+  temper:   { emoji:"⚒️", name:"Trempe", desc:"2 cartes améliorées",
+              apply(r, rng){ for (let k = 0; k < 2; k++){ const pool = r.deck.map((c, i) => ({ c, i })).filter(x => !x.c.up); if (!pool.length) break; r.deck[pool[Math.floor(rng() * pool.length)].i].up = true; } } }
+};
+function boonRng(seed){ return mulberry32(seedState("boon:" + String(seed || "AUTO"))); }
+function boonChoices(seed){
+  const rng = boonRng(seed);
+  const ids = Object.keys(BLESSINGS);
+  const picked = [];
+  while (picked.length < 3 && ids.length > picked.length){
+    const id = ids[Math.floor(rng() * ids.length)];
+    if (!picked.includes(id)) picked.push(id);
+  }
+  return picked;
+}
 
 // ---------------- ENEMY DATA ----------------
 const ENEMIES = {
@@ -644,7 +729,20 @@ const ENEMIES = {
   kraken:  { name:"Kraken des abysses", emoji:"🐙", hp:100, atk:10, boss:true, pattern:["attack","debuff","attack","attack"],
              phase:{ at:0.5, pattern:["attack","attack","debuff"], strength:4 } },
   colossus:{ name:"Colosse de pierre", emoji:"🪨", hp:110, atk:11, boss:true, pattern:["attack","block","attack","buff"],
-             phase:{ at:0.5, pattern:["attack","attack","buff"], strength:3 } }
+             phase:{ at:0.5, pattern:["attack","attack","buff"], strength:3 } },
+  // second wave: normal, elite and endless bosses
+  wisp:    { name:"Feu follet", emoji:"🟣", hp:15, atk:4, pattern:["poison","attack","attack"] },
+  brute:   { name:"Brute", emoji:"🦍", hp:34, atk:8, pattern:["attack","attack","buff"] },
+  shade:   { name:"Ombre rampante", emoji:"🌑", hp:19, atk:5, block:5, pattern:["debuff","attack","block"] },
+  mimic:   { name:"Mimique", emoji:"📦", hp:28, atk:6, block:7, pattern:["block","attack","buff"] },
+  hound:   { name:"Molosse", emoji:"🐕", hp:17, atk:5, pattern:["attack","buff","attack"] },
+  warden:  { name:"Gardien de pierre", emoji:"🗿", hp:70, atk:8, block:10, elite:true, pattern:["block","attack","buff"] },
+  witch:   { name:"Sorcière des marais", emoji:"🧙‍♀️", hp:48, atk:6, elite:true, pattern:["poison","debuff","attack"] },
+  berserker:{ name:"Berserker", emoji:"🪓", hp:58, atk:11, elite:true, pattern:["buff","attack","attack"] },
+  hydra:   { name:"Hydre putride", emoji:"🐍", hp:120, atk:10, boss:true, pattern:["poison","attack","buff","attack"],
+             phase:{ at:0.5, pattern:["poison","attack","attack"], strength:4 } },
+  titan:   { name:"Titan de guerre", emoji:"⚙️", hp:140, atk:12, boss:true, pattern:["block","attack","buff","attack"],
+             phase:{ at:0.5, pattern:["attack","attack","block"], strength:5 } }
 };
 
 // ---------------- META ECONOMY ----------------
@@ -677,7 +775,12 @@ const RELICS = {
   totem:  { name:"Totem apaisant", emoji:"🪵", desc:"Soigne 6 PV après chaque combat" },
   bell:   { name:"Cloche d'argent", emoji:"🔔", desc:"+30 or à l'obtention" },
   lens:   { name:"Loupe du sage", emoji:"🔍", desc:"4 cartes proposées après les combats" },
-  skull:  { name:"Crâne runique", emoji:"💀", desc:"Les ennemis commencent Vulnérables" }
+  skull:  { name:"Crâne runique", emoji:"💀", desc:"Les ennemis commencent Vulnérables" },
+  mask:   { name:"Masque de fer", emoji:"🎭", desc:"+8 de blocage au premier tour" },
+  serpent:{ name:"Serpent enroulé", emoji:"🐍", desc:"Empoisonne 2 tous les ennemis au début du combat" },
+  coin:   { name:"Pièce porte-bonheur", emoji:"🪙", desc:"+10 or après chaque combat" },
+  hourglass:{ name:"Sablier brisé", emoji:"⏳", desc:"+1 énergie au premier tour" },
+  compass:{ name:"Boussole du pilleur", emoji:"🧭", desc:"+20 or dans chaque trésor" }
 };
 
 const POTIONS = {
@@ -754,6 +857,46 @@ const EVENTS = [
         { label:"Prendre la bourse", sub:"+35 or, -3 PV", effect:{ gold:35, hp:-3 } },
         { label:"Le nourrir", sub:"-15 or, +5 PV max", effect:{ gold:-15, maxHp:5 } }
       ] }
+  ]},
+  { title:"Le puits aux souhaits", emoji:"🪙", steps:[
+    { text:"Une pièce tombe dans l'eau noire. Quelque chose remonte.",
+      choices:[
+        { label:"Jeter 20 or", sub:"Reçois une relique", effect:{ gold:-20, relic:true } },
+        { label:"Boire une gorgée", sub:"Soigne 12 PV", effect:{ heal:12 } },
+        { label:"Repartir" }
+      ] }
+  ]},
+  { title:"La bibliothèque engloutie", emoji:"📚", steps:[
+    { text:"Des pages flottent entre deux eaux, encore lisibles.",
+      choices:[
+        { label:"Copier un sort", sub:"Gagne une carte", effect:{ card:true } },
+        { label:"Réviser une technique", sub:"Améliore une carte", effect:{ upgrade:true } },
+        { label:"Fouiller les rayonnages", sub:"+25 or", effect:{ gold:25 } }
+      ] }
+  ]},
+  { title:"Le marchand d'os", emoji:"🦴", steps:[
+    { text:"Il ne vend rien. Il échange. Son sourire est trop large.",
+      choices:[
+        { label:"Échanger une potion", sub:"-1 potion, +45 or", effect:{ consumePotion:true, gold:45 } },
+        { label:"Acheter une fiole", sub:"-25 or, potion aléatoire", effect:{ gold:-25, potion:true } },
+        { label:"Refuser" }
+      ] }
+  ]},
+  { title:"La statue brisée", emoji:"🗿", steps:[
+    { text:"Une idole sans visage tend une main de pierre.",
+      choices:[
+        { label:"Poser la main", sub:"+6 PV max, -5 or", effect:{ maxHp:6, gold:-5 } },
+        { label:"Piller le socle", sub:"+30 or", effect:{ gold:30 } },
+        { label:"S'incliner", sub:"Soigne 8 PV", effect:{ heal:8 } }
+      ] }
+  ]},
+  { title:"Le champ de bataille", emoji:"⚔️", steps:[
+    { text:"Les morts n'ont pas fini de se battre. Leurs armes sont encore chaudes.",
+      choices:[
+        { label:"Fouiller les corps", sub:"+40 or, -6 PV", effect:{ gold:40, hp:-6 } },
+        { label:"Aider les blessés", sub:"Soigne 15 PV", effect:{ heal:15 } },
+        { label:"Prendre une arme", sub:"Gagne une carte", effect:{ card:true } }
+      ] }
   ]}
 ];
 
@@ -810,6 +953,14 @@ function hashSeed(str){
   }
   return h >>> 0;
 }
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // ---------------- SEEDED RUN RNG ----------------
 // Every decision inside an expedition goes through run.rngState, which is
@@ -862,9 +1013,10 @@ function shareUrl(seed){
 // call is guarded so a missing/unavailable AudioContext never breaks the game.
 const SFX = (() => {
   let ac = null;
+  let musicTimer = null, musicGain = null;
   function enabled(){ return !(S && S.meta && S.meta.settings && S.meta.settings.sound === false); }
+  function musicEnabled(){ return !!(S && S.meta && S.meta.settings && S.meta.settings.music); }
   function ctx(){
-    if (!enabled()) return null;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === "suspended") ac.resume();
@@ -894,9 +1046,61 @@ const SFX = (() => {
     lose:  () => { [330, 262, 196].forEach((f, i) => note(f, i * 0.12, 0.3, "sawtooth", 0.06)); },
     level: () => { note(392, 0, 0.1); note(523, 0.1, 0.12); note(659, 0.22, 0.2); }
   };
+
+  // A slow, quiet four-chord pad. Off by default: the player opts in.
+  const CHORDS = [
+    [146.83, 220.00, 293.66],
+    [130.81, 196.00, 261.63],
+    [110.00, 164.81, 220.00],
+    [123.47, 185.00, 246.94]
+  ];
+  function stopMusic(){
+    if (musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+    if (musicGain){
+      try {
+        const a = ctx();
+        if (a){
+          musicGain.gain.cancelScheduledValues(a.currentTime);
+          musicGain.gain.setTargetAtTime(0.0001, a.currentTime, 0.15);
+        }
+        setTimeout(() => { try { musicGain && musicGain.disconnect(); } catch (e) {} musicGain = null; }, 700);
+      } catch (e) { musicGain = null; }
+    }
+  }
+  function startMusic(){
+    if (musicTimer || !musicEnabled()) return;
+    const a = ctx(); if (!a) return;
+    try {
+      musicGain = a.createGain();
+      musicGain.gain.setValueAtTime(0.016, a.currentTime);
+      musicGain.connect(a.destination);
+      let step = 0;
+      const playChord = () => {
+        if (!musicEnabled()){ stopMusic(); return; }
+        const t = a.currentTime;
+        const chord = CHORDS[step++ % CHORDS.length];
+        chord.forEach((freq, i) => {
+          const o = a.createOscillator();
+          const g = a.createGain();
+          o.type = i === 0 ? "sine" : "triangle";
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.028, t + 1.2);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 4.8);
+          o.connect(g).connect(musicGain);
+          o.start(t); o.stop(t + 5);
+        });
+      };
+      playChord();
+      musicTimer = setInterval(playChord, 5000);
+    } catch (e) { musicTimer = null; musicGain = null; }
+  }
+
   return {
-    play(name){ try { (LIB[name] || LIB.click)(); } catch (e) {} },
-    unlock(){ ctx(); }
+    play(name){ if (!enabled()) return; try { (LIB[name] || LIB.click)(); } catch (e) {} },
+    unlock(){ ctx(); },
+    musicStart: startMusic,
+    musicStop: stopMusic
   };
 })();
 function sfx(name){ SFX.play(name); }
@@ -919,6 +1123,12 @@ let siegeTimer = null;
 let saveTick = 0;
 let toastTimer = 0;
 
+function emptyHeroStats(){
+  const out = {};
+  for (const id of Object.keys(HEROES)) out[id] = { runs:0, wins:0, best:0 };
+  return out;
+}
+
 function defaultSave(){
   return {
     v: SAVE_VERSION,
@@ -929,12 +1139,13 @@ function defaultSave(){
       lastTick: Date.now(),
       buildings: { mine:1, tower:1, mage:0, wall:0, forge:0 },
       stats: { runs:0, bestFloor:0, kills:0, elites:0, bosses:0, wins:0, runsWon:0, sieges:0, siegeWins:0 },
+      heroStats: emptyHeroStats(),
       hero: "blade",
       ascension: 0,
       achievements: [],
       history: [],
       seenIntro: false,
-      settings: { reduceMotion:false, sound:true, haptics:true, largeText:false, highContrast:false }
+      settings: { reduceMotion:false, sound:true, haptics:true, music:false, largeText:false, highContrast:false }
     },
     run: null,
     combat: null,
@@ -965,6 +1176,7 @@ function migrateSave(data){
 function normalizeSave(data){
   const base = defaultSave();
   if (!data || !data.meta) return base;
+  const hadHeroStats = !!(data.meta.heroStats && typeof data.meta.heroStats === "object");
   data.v = SAVE_VERSION;
   data.meta = Object.assign({}, base.meta, data.meta);
   data.meta.buildings = Object.assign({}, base.meta.buildings, data.meta.buildings || {});
@@ -984,8 +1196,27 @@ function normalizeSave(data){
       deck: Math.max(0, Number(h.deck) || 0),
       asc: clamp(Number(h.asc) || 0, 0, 10),
       won: !!h.won,
+      endless: !!h.endless,
+      blessing: BLESSINGS[h.blessing] ? h.blessing : "",
       date: Number(h.date) || Date.now()
     }));
+  const hs = emptyHeroStats();
+  if (hadHeroStats){
+    for (const id of Object.keys(hs)){
+      const src = data.meta.heroStats[id] || {};
+      hs[id].runs = Math.max(0, Number(src.runs) || 0);
+      hs[id].wins = Math.max(0, Number(src.wins) || 0);
+      hs[id].best = Math.max(0, Number(src.best) || 0);
+    }
+  } else {
+    for (const h of data.meta.history){
+      const row = hs[h.hero] || hs.blade;
+      row.runs++;
+      if (h.won) row.wins++;
+      row.best = Math.max(row.best, h.floor);
+    }
+  }
+  data.meta.heroStats = hs;
   data.meta.ascension = clamp(Number(data.meta.ascension) || 0, 0, 10);
   if (!data.meta.buildings.mine) data.meta.buildings.mine = 1;
   if (!data.meta.buildings.tower) data.meta.buildings.tower = 1;
@@ -994,6 +1225,9 @@ function normalizeSave(data){
     if (typeof data.run.rngState !== "number") data.run.rngState = seedState(data.run.seed);
     data.run.ascension = clamp(Number(data.run.ascension) || 0, 0, 10);
     data.run.daily = !!data.run.daily;
+    data.run.endless = !!data.run.endless;
+    data.run.sandbox = !!data.run.sandbox;
+    data.run.blessing = BLESSINGS[data.run.blessing] ? data.run.blessing : "";
   }
   return data;
 }
@@ -1053,8 +1287,10 @@ function renderBastion(){
   renderHud();
   $("#btnResume").hidden = !run;
   $("#btnNewRun").hidden = !!run;
+  const endlessBtn = $("#btnEndless");
+  if (endlessBtn) endlessBtn.hidden = !!run || !(S.meta.stats.runsWon > 0);
   $("#bastionSummary").textContent = run
-    ? "Expédition en cours · étage " + run.floor + " · " + (HEROES[run.hero] || HEROES.blade).name + " · ❤️ " + run.hp + "/" + run.maxHp
+    ? (run.sandbox ? "Arène d'entraînement · " : "Expédition " + (run.endless ? "sans fin" : "en cours") + " · ") + (HEROES[run.hero] || HEROES.blade).name + " · ❤️ " + run.hp + "/" + run.maxHp
     : "";
   $("#idleRate").textContent = "+" + idleRate().toFixed(1) + " 💎/s";
   const dailyTag = $("#dailyTag");
@@ -1063,6 +1299,7 @@ function renderBastion(){
     dailyTag.title = "Défi du jour · même graine UTC pour tout le monde";
   }
   renderHeroPanel();
+  renderDashboard();
   renderBuildings();
   renderPrestige();
   renderAchievements();
@@ -1076,6 +1313,30 @@ function renderHeroPanel(){
   $("#heroPanel").innerHTML = `<h2>🦸 Héros <span class="rate">${S.meta.ascension > 0 ? "Ascension max " + S.meta.ascension : ""}</span></h2>
     <div class="hero-line"><span>${hero.emoji} ${hero.name}</span><span class="hl-mut">${hero.hp} PV de base</span></div>
     <p class="muted" style="margin-top:6px">${hero.passive} : ${hero.passiveDesc}</p>`;
+}
+
+function renderDashboard(){
+  const panel = $("#dashboardPanel");
+  if (!panel) return;
+  const stats = S.meta.heroStats || {};
+  let totalRuns = 0, totalWins = 0;
+  const rows = Object.entries(HEROES).map(([id, hero]) => {
+    const h = stats[id] || { runs:0, wins:0, best:0 };
+    totalRuns += h.runs;
+    totalWins += h.wins;
+    const rate = h.runs ? Math.round(h.wins / h.runs * 100) : 0;
+    return `<div class="dash-row">
+      <span class="dash-hero">${hero.emoji} ${hero.name}</span>
+      <span class="dash-bar"><i style="width:${rate}%"></i></span>
+      <span class="dash-num" title="Victoires/runs · taux · meilleur étage">${h.wins}/${h.runs} · ${rate}% · ${h.best}</span>
+    </div>`;
+  }).join("");
+  const recent = S.meta.history || [];
+  const average = recent.length ? (recent.reduce((n, h) => n + h.floor, 0) / recent.length).toFixed(1) : "—";
+  const overall = totalRuns ? Math.round(totalWins / totalRuns * 100) : 0;
+  panel.innerHTML = `<h2>📊 Tableau de bord <span class="rate">${totalWins}/${totalRuns} · ${overall}%</span></h2>
+    ${rows}
+    <p class="muted" style="margin-top:8px">Étage moyen (8 dernières) : <b>${average}</b> · tout reste local, aucun envoi.</p>`;
 }
 
 function renderAchievements(){
@@ -1099,6 +1360,7 @@ function renderSettings(){
       <button class="btn small" data-act="openCodex">📖 Codex</button>
       <button class="btn small" data-act="openHelp">❔ Aide</button>
       <button class="btn small" data-act="toggleSound">${sound ? "🔊 Son activé" : "🔇 Son coupé"}</button>
+      <button class="btn small" data-act="toggleMusic">${st.music ? "🎵 Musique activée" : "🎵 Musique coupée"}</button>
       <button class="btn small" data-act="toggleMotion">${st.reduceMotion ? "🎞️ Réactiver les animations" : "🧘 Réduire les animations"}</button>
       <button class="btn small" data-act="toggleTextSize">${st.largeText ? "🔡 Texte normal" : "🔠 Texte large"}</button>
       <button class="btn small" data-act="toggleContrast">${st.highContrast ? "🎨 Contraste normal" : "🌗 Contraste élevé"}</button>
@@ -1141,6 +1403,12 @@ function toggleSound(){
   renderSettings();
   if (S.meta.settings.sound !== false) sfx("click");
 }
+function toggleMusic(){
+  S.meta.settings.music = !S.meta.settings.music;
+  persist();
+  renderSettings();
+  if (S.meta.settings.music) SFX.musicStart(); else SFX.musicStop();
+}
 
 function openHelp(isIntro){
   openOverlay(`<h2>${isIntro ? "⚡ Bienvenue dans BASTION" : "❔ Comment jouer"}</h2>
@@ -1150,7 +1418,9 @@ function openHelp(isIntro){
       <p>👑 <b>Boss</b> au sommet de chaque palier. Termine ${VICTORY_FLOOR} paliers pour gagner une expédition et monter d'Ascension.</p>
       <p>🛡️ <b>Siège</b> : entre deux expéditions, défends le bastion contre 8 vagues avec les tours de ta forteresse.</p>
       <p>⛏️ <b>Bâtiments</b> : la mine produit des cristaux même hors-ligne (8 h max).</p>
-      <p>⌨️ Sur desktop : touches 1-9 pour jouer une carte, E pour finir le tour, Échap pour fermer.</p>
+      <p>✨ <b>Bénédiction</b> : au départ d'une expédition, dépense 60 💎 pour un bonus de départ (PV, or, potion, relique, améliorations).</p>
+      <p>🌱 <b>Graine</b> : chaque donjon a une graine. Partage le lien ou rejoue une graine depuis l'historique. Le défi du jour est le même pour tout le monde. Après une victoire, le mode ♾️ infini s'ouvre.</p>
+      <p>⌨️ Sur desktop : touches 1-9 pour jouer une carte, ←/→ puis Entrée pour choisir une cible, E pour finir le tour, Échap pour fermer.</p>
     </div>
     <div class="overlay-actions"><button class="btn primary" data-act="${isIntro ? "closeIntro" : "closeOverlay"}">${isIntro ? "Jouer" : "Fermer"}</button></div>`);
 }
@@ -1203,13 +1473,19 @@ function applyImportedSave(data){
 function reloadApp(){ try { location.reload(); } catch (e) {} }
 
 function openCodex(tab = "cards"){
-  const tabs = [["cards","Cartes"],["relics","Reliques"],["potions","Potions"],["enemies","Ennemis"],["achievements","Succès"]];
+  const tabs = [["cards","Cartes"],["relics","Reliques"],["potions","Potions"],["enemies","Ennemis"],["events","Événements"],["achievements","Succès"]];
   let body = "";
   if (tab === "cards"){
-    body = Object.entries(CARDS).map(([id, c]) => `<div class="codex-item">
-      <div class="ci-head"><span class="ci-emoji">${c.emoji}</span>${c.name}</div>
-      <div class="ci-tag">${c.type} · ${c.cost}⚡ · ${c.rarity}</div>
-      <div class="ci-desc">${cardDesc({ id, up:false })}</div></div>`).join("");
+    const unlockedCount = Object.keys(CARDS).filter(cardUnlocked).length;
+    body = Object.entries(CARDS).map(([id, c]) => {
+      const locked = !cardUnlocked(id);
+      return `<div class="codex-item ${locked ? "locked" : ""}">
+        <div class="ci-head"><span class="ci-emoji">${locked ? "🔒" : c.emoji}</span>${c.name}</div>
+        <div class="ci-tag">${locked ? "🔒 " + cardUnlockText(id) : (TYPE_LABELS[c.type] || c.type) + " · " + c.cost + "⚡ · " + (RARITY_LABELS[c.rarity] || c.rarity)}</div>
+        ${locked ? "" : `<div class="ci-desc">${cardDesc({ id, up:false })}</div>`}
+      </div>`;
+    }).join("");
+    body = `<p class="muted" style="margin-bottom:8px">${unlockedCount}/${Object.keys(CARDS).length} cartes débloquées · les rares s'obtiennent en jouant.</p>` + body;
   } else if (tab === "relics"){
     body = Object.entries(RELICS).map(([id, r]) => `<div class="codex-item">
       <div class="ci-head"><span class="ci-emoji">${r.emoji}</span>${r.name}</div>
@@ -1223,6 +1499,10 @@ function openCodex(tab = "cards"){
       <div class="ci-head"><span class="ci-emoji">${e.emoji}</span>${e.name}</div>
       <div class="ci-tag">${e.boss ? "boss" : e.elite ? "élite" : "ennemi"} · ${e.hp} PV · ${e.atk} ATQ</div>
       <div class="ci-desc">Intentions : ${e.pattern.join(", ")}${e.phase ? " · change de phase à 50 %" : ""}</div></div>`).join("");
+  } else if (tab === "events"){
+    body = EVENTS.map(e => `<div class="codex-item">
+      <div class="ci-head"><span class="ci-emoji">${e.emoji || "❓"}</span>${e.title}</div>
+      <div class="ci-desc">${e.steps.map(s => s.choices.map(c => c.label).join(" · ")).join(" → ")}</div></div>`).join("");
   } else {
     body = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
       const on = S.meta.achievements.includes(id);
@@ -1359,23 +1639,42 @@ function isAvailable(row, col){
 
 function newRun(){
   if (run){ toast("Une expédition est déjà en cours"); return; }
+  pendingBlessing = "";
   openHeroSelect();
 }
 
 let pendingSeed = "";
 let pendingDaily = false;
+let pendingEndless = false;
+let pendingBlessing = "";
+let pendingNote = "";
 
-function openHeroSelect(seed, daily, note){
+function openHeroSelect(seed, daily, note, endless){
   const current = S.meta.hero || "blade";
   pendingSeed = cleanSeed(seed || "");
   pendingDaily = !!daily;
+  pendingEndless = !!endless;
+  pendingNote = note || "";
   const asc = pendingDaily ? 0 : clamp(S.meta.ascension || 0, 0, 10);
   const mod = ASCENSION[asc];
-  const modeLine = pendingDaily
+  const modeLine = pendingEndless
+    ? `<p class="seed-note">♾️ <b>Expédition sans fin</b> · chaque palier conquis repousse la limite. Elle s'arrête quand tu tombes ou que tu abandonnes.</p>`
+    : pendingDaily
     ? `<p class="seed-note">🎯 <b>Défi du jour</b> · graine <b>${pendingSeed}</b> · même donjon, même butin, équipement normalisé et sans ascension pour tout le monde.</p>`
     : note ? `<p class="seed-note">${note}</p>`
     : `<p class="muted">Difficulté : <b>Ascension ${asc}/10 · ${mod.name}</b> · PV ennemis +${Math.round(mod.hp * 100)} %${mod.atk ? " · ATQ +" + mod.atk : ""}${mod.gold ? " · or +" + mod.gold : ""}.</p>`;
-  openOverlay(`<h2>🗝️ Choisis ton héros</h2>
+  const boons = pendingDaily ? [] : boonChoices(pendingSeed);
+  const boonsHtml = boons.length ? `<div class="boon-box">
+      <div class="boon-head">✨ Bénédiction du bastion <span>${BOON_COST} 💎 · solde ${fmt(S.meta.crystals)}</span></div>
+      <div class="boon-grid">${boons.map(id => {
+        const b = BLESSINGS[id];
+        const on = pendingBlessing === id;
+        return `<button class="boon ${on ? "on" : ""}" data-act="pickBlessing" data-key="${id}" ${S.meta.crystals < BOON_COST ? "disabled" : ""} title="${b.desc}">
+          <span class="boon-emoji">${b.emoji}</span><span class="boon-name">${b.name}</span><span class="boon-desc">${b.desc}</span></button>`;
+      }).join("")}</div>
+      <p class="muted">Optionnel. Clique à nouveau pour retirer la bénédiction.</p>
+    </div>` : "";
+  openOverlay(`<h2>${pendingEndless ? "♾️ Expédition sans fin" : "🗝️ Choisis ton héros"}</h2>
     ${modeLine}
     <div class="choice-list">
       ${Object.entries(HEROES).map(([id, h]) => `<button class="choice" data-act="startRun" data-key="${id}">
@@ -1383,6 +1682,7 @@ function openHeroSelect(seed, daily, note){
         <span class="ch-body"><span class="ch-name">${h.name} · ${h.hp} PV${id === current ? " · dernier joué" : ""}</span>
         <span class="ch-sub">${h.passive} : ${h.passiveDesc}</span></span></button>`).join("")}
     </div>
+    ${boonsHtml}
     <label class="seed-row" for="seedInput"><span>Graine</span>
       <input id="seedInput" class="seed-input" maxlength="14" value="${pendingSeed}" placeholder="auto" ${pendingDaily ? "readonly" : ""} autocomplete="off" spellcheck="false">
       ${pendingDaily ? "" : `<button class="btn small" type="button" data-act="randomSeed">🎲</button>`}
@@ -1391,24 +1691,41 @@ function openHeroSelect(seed, daily, note){
     <div class="overlay-actions"><button class="btn" data-act="closeOverlay">Annuler</button></div>`);
 }
 
+function pickBlessing(i, btn){
+  const input = $("#seedInput");
+  if (input) pendingSeed = cleanSeed(input.value);
+  if (S.meta.crystals < BOON_COST){ toast("Pas assez de cristaux"); return; }
+  pendingBlessing = pendingBlessing === btn.dataset.key ? "" : btn.dataset.key;
+  openHeroSelect(pendingSeed, pendingDaily, pendingNote, pendingEndless);
+}
+
 function startRun(heroId, opts){
   if (run) return;
   opts = opts || {};
   heroId = HEROES[heroId] ? heroId : "blade";
   S.meta.hero = heroId;
   const hero = HEROES[heroId];
-  const daily = opts.daily !== undefined ? !!opts.daily : pendingDaily;
-  const asc = daily ? 0 : clamp(S.meta.ascension || 0, 0, 10);
+  const daily = !!opts.daily;
+  const endless = daily ? false : !!opts.endless;
+  const sandbox = !!opts.sandbox;
+  const asc = (daily || sandbox) ? 0 : clamp(S.meta.ascension || 0, 0, 10);
   const mod = ASCENSION[asc];
-  const seed = cleanSeed(opts.seed) || pendingSeed || newSeed();
+  const seed = cleanSeed(opts.seed) || newSeed();
+  const boon = (daily || sandbox) ? "" : (opts.blessing || "");
+  const useBoon = !!(boon && BLESSINGS[boon] && S.meta.crystals >= BOON_COST);
+  if (useBoon) S.meta.crystals -= BOON_COST;
   pendingSeed = "";
   pendingDaily = false;
+  pendingEndless = false;
+  pendingBlessing = "";
+  pendingNote = "";
   // Daily runs use a normalized loadout so the seed is the only variable.
-  const forge = daily ? 0 : lv("forge");
+  const forge = (daily || sandbox) ? 0 : lv("forge");
   const maxHp = hero.hp + forge * 5;
   run = {
     hero: heroId,
-    seed, daily,
+    seed, daily, endless, sandbox,
+    blessing: useBoon ? boon : "",
     rngState: seedState(seed),
     startedAt: Date.now(),
     floor: 1,
@@ -1420,17 +1737,32 @@ function startRun(heroId, opts){
   };
   run.deck = starterDeck(heroId, forge);
   run.map = genMap();
+  if (useBoon) BLESSINGS[boon].apply(run, boonRng(seed));
   combat = null;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   closeOverlay();
   showScreen("dungeon");
   renderDungeon();
+  renderHud();
   persist();
 }
 
 function startDaily(){
   if (run){ toast("Une expédition est déjà en cours"); return; }
+  pendingBlessing = "";
   openHeroSelect(dailySeed(), true);
+}
+function startEndless(){
+  if (run){ toast("Une expédition est déjà en cours"); return; }
+  if (!(S.meta.stats.runsWon > 0)){ toast("Termine d'abord une expédition"); return; }
+  pendingBlessing = "";
+  openHeroSelect("", false, "", true);
+}
+function startSandbox(){
+  if (run){ toast("Termine ton expédition en cours"); return; }
+  const heroId = HEROES[S.meta.hero] ? S.meta.hero : "blade";
+  startRun(heroId, { seed: "SANDBOX-" + newSeed(), sandbox: true });
+  if (run) startCombat("normal");
 }
 function randomSeed(){
   const input = $("#seedInput");
@@ -1439,6 +1771,7 @@ function randomSeed(){
 function replaySeedAction(i, btn){
   if (run){ toast("Une expédition est déjà en cours"); return; }
   const daily = btn.dataset.daily === "1";
+  pendingBlessing = "";
   openHeroSelect(btn.dataset.seed, daily, daily
     ? `Défi du jour <b>${cleanSeed(btn.dataset.seed)}</b> · rejoue-le avec l'équipement normalisé.`
     : `Graine <b>${cleanSeed(btn.dataset.seed)}</b> · rejoue le même donjon.`);
@@ -1460,9 +1793,10 @@ function resumeRun(){
 function renderDungeon(){
   if (!run){ showScreen("bastion"); renderBastion(); return; }
   const hero = HEROES[run.hero] || HEROES.blade;
-  $("#dunTitle").textContent = "Étage " + run.floor + (run.ascension ? " · Ascension " + run.ascension : "");
+  $("#dunTitle").textContent = "Étage " + run.floor + (run.endless ? " · ∞" : "") + (run.ascension ? " · Ascension " + run.ascension : "");
   $("#dunSub").textContent = hero.emoji + " " + hero.name + " · " +
     (run.map.pos ? "salle " + (run.map.pos.row + 1) + "/" + MAP_ROWS : "entrée du donjon") +
+    (run.endless ? " · ♾️ infini" : "") +
     " · 🌱 " + run.seed + (run.daily ? " · 🎯 défi" : "");
   $("#dunHero").innerHTML = heroSummaryHtml();
   renderMap();
@@ -1532,10 +1866,12 @@ function heroSummaryHtml(){
   const relicChips = run.relics.map(id => `<span class="chip2 gold">${RELICS[id].emoji} ${RELICS[id].name}</span>`).join("");
   const potionChips = run.potions.map((id, i) => `<button class="chip2" data-act="usePotion" data-i="${i}">${POTIONS[id].emoji} ${POTIONS[id].name}</button>`).join("");
   const seedChip = `<button class="chip2 gold" data-act="copyRunLink" title="Copier le lien de cette graine">🌱 ${run.seed}${run.daily ? " · défi" : ""}</button>`;
+  const endlessChip = run.endless ? `<span class="chip2 gold">♾️ infini</span>` : "";
+  const boonChip = run.blessing && BLESSINGS[run.blessing] ? `<span class="chip2 gold">${BLESSINGS[run.blessing].emoji} ${BLESSINGS[run.blessing].name}</span>` : "";
   return `<div class="hero-line"><span>${hero.emoji} ${hero.name}</span><span>❤️ ${run.hp}/${run.maxHp}</span></div>
     <div class="hpbar"><i style="width:${hpPct}%"></i></div>
     <div class="hero-line" style="margin-top:8px"><span class="hl-mut">🪙 ${run.gold} or · 🎴 ${run.deck.length} cartes · 🏆 ${run.floor - 1} palier(s)${run.ascension ? " · ☠️ asc. " + run.ascension : ""}</span></div>
-    <div class="chips"><span class="chip2">${hero.passive}</span>${seedChip}${relicChips}${potionChips}</div>`;
+    <div class="chips"><span class="chip2">${hero.passive}</span>${endlessChip}${boonChip}${seedChip}${relicChips}${potionChips}</div>`;
 }
 
 function renderDeckList(){
@@ -1599,6 +1935,7 @@ function cardDesc(inst){
   const buff = cardBuff(inst);
   if (buff) parts.push(Object.entries(buff).map(([k, v]) => "+" + v + " " + (BUFF_NAMES[k] || k)).join(", ") + ".");
   if (d.draw) parts.push("Pioche " + d.draw + ".");
+  if (d.energy) parts.push("Gagne " + cardVal(inst, "energy") + " énergie.");
   if (d.selfDmg) parts.push("Perds " + d.selfDmg + " PV.");
   return parts.join(" ");
 }
@@ -1621,16 +1958,16 @@ function makeEnemies(kind, floor){
     };
   };
   if (kind === "boss"){
-    const pool = ["dragon", "kraken", "colossus"];
+    const pool = ["dragon", "kraken", "colossus", "hydra", "titan"];
     const list = [mk(pool[(floor - 1) % pool.length])];
-    if (floor >= 2) list.push(mk(pickR(["rat", "slime", "bat"])));
+    if (floor >= 2) list.push(mk(pickR(["rat", "slime", "bat", "wisp", "hound"])));
     return list;
   }
   if (kind === "elite"){
-    return [mk(pickR(["chort", "lich", "minotaur"])), mk(pickR(["rat", "slime", "bat"]))];
+    return [mk(pickR(["chort", "lich", "minotaur", "warden", "witch", "berserker"])), mk(pickR(["rat", "slime", "bat", "wisp", "hound"]))];
   }
   const n = floor >= 2 ? 3 : 2;
-  const pool = ["slime", "rat", "cultist", "wolf", "ghost", "bat", "spider", "goblin", "turtle", "golem"];
+  const pool = ["slime", "rat", "cultist", "wolf", "ghost", "bat", "spider", "goblin", "turtle", "golem", "wisp", "brute", "shade", "mimic", "hound"];
   return Array.from({ length: n }, () => mk(pickR(pool)));
 }
 
@@ -1656,8 +1993,9 @@ function startCombat(kind){
   if (hasRelic("fang")) hero.statuses.strength += 2;
   if (hasRelic("ember")) hero.maxEnergy += 1;
   if (hasRelic("skull")) enemies.forEach(e => e.statuses.vulnerable = (e.statuses.vulnerable || 0) + 1);
+  if (hasRelic("serpent")) enemies.forEach(e => e.statuses.poison = (e.statuses.poison || 0) + 2);
   combat = {
-    kind, over:false, won:false, turn:0, pending:null, lastCalc:"",
+    kind, over:false, won:false, turn:0, pending:null, targetIdx:null, lastCalc:"",
     heroId: run.hero, hero, enemies,
     draw: shuffle(run.deck.map(c => ({ ...c })), nextRand),
     hand: [], discard: [], exhaust: []
@@ -1673,7 +2011,9 @@ function beginPlayerTurn(){
   const h = combat.hero;
   h.block = 0;
   if (h.statuses.metallicize > 0) h.block += h.statuses.metallicize;
+  if (combat.turn === 1 && hasRelic("mask")) h.block += 8;
   h.energy = h.maxEnergy + (combat.turn === 1 && hasRelic("ring") ? 1 : 0);
+  if (combat.turn === 1 && hasRelic("hourglass")) h.energy += 1;
   if (combat.heroId === "arcane" && combat.turn % 3 === 0) h.energy += 1;
   if (h.statuses.regen > 0){ h.hp = Math.min(h.maxHp, h.hp + h.statuses.regen); h.statuses.regen--; }
   if (h.statuses.poison > 0){
@@ -1815,17 +2155,25 @@ function playCard(i){
   if (!combat || combat.over) return;
   const inst = combat.hand[i];
   if (!inst) return;
-  if (combat.pending === i){ combat.pending = null; renderCombat(); return; }
+  if (combat.pending === i){ combat.pending = null; combat.targetIdx = null; renderCombat(); return; }
   const d = cardDef(inst);
   if (combat.hero.energy < d.cost){ toast("Pas assez d'énergie ⚡"); return; }
-  if (d.target){ combat.pending = i; renderCombat(); return; }
+  if (d.target){
+    combat.pending = i;
+    const first = combat.enemies.findIndex(e => e.hp > 0);
+    combat.targetIdx = first >= 0 ? first : null;
+    renderCombat();
+    return;
+  }
   resolveCard(i, -1);
 }
 
 function targetEnemy(idx){
   if (!combat || combat.pending === null) return;
   const i = combat.pending;
+  if (!combat.enemies[idx] || combat.enemies[idx].hp <= 0) return;
   combat.pending = null;
+  combat.targetIdx = null;
   resolveCard(i, idx);
 }
 
@@ -1930,11 +2278,22 @@ function combatVictory(){
   combat.won = true;
   fx("onCombatEnd", true);
   sfx("win");
+  if (run.sandbox){
+    run.hp = run.maxHp;
+    run = null;
+    combat = null;
+    showScreen("bastion");
+    renderBastion();
+    toast("Entraînement terminé — aucune récompense");
+    persist();
+    return;
+  }
   const kind = combat.kind;
   const floor = run.floor;
   const gold = kind === "boss" ? 60 + floor * 10 : kind === "elite" ? 35 + floor * 6 : 14 + floor * 3;
   const crystals = kind === "boss" ? 30 + floor * 6 : kind === "elite" ? 16 + floor * 4 : 6 + floor * 2;
   run.gold += gold;
+  if (hasRelic("coin")) run.gold += 10;
   S.meta.crystals += crystals;
   run.kills += combat.enemies.length;
   S.meta.stats.kills += combat.enemies.length;
@@ -1963,6 +2322,16 @@ function combatDefeat(){
   combat.won = false;
   fx("onCombatEnd", false);
   sfx("lose");
+  if (run.sandbox){
+    run.hp = run.maxHp;
+    run = null;
+    combat = null;
+    showScreen("bastion");
+    renderBastion();
+    toast("Entraînement terminé — le héros est réinitialisé");
+    persist();
+    return;
+  }
   combat.hero.hp = 0;
   run.hp = 0;
   renderCombat();
@@ -1998,7 +2367,8 @@ function renderEnemies(){
   $("#enemies").innerHTML = combat.enemies.map((e, i) => {
     const pct = Math.round(e.hp / e.maxHp * 100);
     const targetable = combat.pending !== null && e.hp > 0;
-    return `<div class="enemy ${e.hp <= 0 ? "dead" : ""} ${targetable ? "targetable" : ""}" ${targetable ? `data-act="targetEnemy" data-i="${i}"` : ""}>
+    const selected = targetable && combat.targetIdx === i;
+    return `<div class="enemy ${e.hp <= 0 ? "dead" : ""} ${targetable ? "targetable" : ""} ${selected ? "selected" : ""}" ${targetable ? `data-act="targetEnemy" data-i="${i}"` : ""}>
       ${e.hp > 0 ? intentHtml(e) : ""}
       <div class="enemy-emoji">${e.emoji}</div>
       <div class="enemy-name">${e.name}</div>
@@ -2044,6 +2414,13 @@ function renderCombat(){
     (combat.kind === "boss" ? " · BOSS" : combat.kind === "elite" ? " · ÉLITE" : "");
   const calc = $("#calcLine");
   if (calc) calc.textContent = combat.lastCalc ? "🧮 " + combat.lastCalc : "Joue une carte : le calcul des dégâts s'affiche ici.";
+  if (combat.pending !== null){
+    const cur = combat.enemies[combat.targetIdx];
+    if (!cur || cur.hp <= 0){
+      const first = combat.enemies.findIndex(e => e.hp > 0);
+      combat.targetIdx = first >= 0 ? first : null;
+    }
+  }
   renderEnemies();
   renderCombatHero();
   $("#piles").innerHTML = `Pioche <b>${combat.draw.length}</b> · Défausse <b>${combat.discard.length}</b> · Épuisée <b>${combat.exhaust.length}</b>`;
@@ -2093,7 +2470,7 @@ function applyRelic(id){
 }
 
 function pickRewardCards(n){
-  const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity !== "starter");
+  const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity !== "starter" && cardUnlocked(id));
   const weighted = [];
   for (const id of pool){
     const w = RARITY_WEIGHT[CARDS[id].rarity] || 1;
@@ -2101,7 +2478,7 @@ function pickRewardCards(n){
   }
   const picked = new Set();
   let guard = 0;
-  while (picked.size < n && guard++ < 500) picked.add(pickR(weighted));
+  while (picked.size < n && guard++ < 500 && weighted.length) picked.add(pickR(weighted));
   return [...picked];
 }
 
@@ -2133,7 +2510,7 @@ function finishReward(){
   const wasBoss = run.reward.boss;
   run.reward = null;
   if (wasBoss){
-    if (run.floor >= VICTORY_FLOOR){ runVictory(); return; }
+    if (run.floor >= VICTORY_FLOOR && !run.endless){ runVictory(); return; }
     run.floor++;
     run.map = genMap();
     const healPct = clamp(0.3 + ascMod(run.ascension).heal / 100, 0.1, 0.5);
@@ -2141,7 +2518,7 @@ function finishReward(){
     S.meta.stats.wins++;
     S.meta.stats.bestFloor = Math.max(S.meta.stats.bestFloor, run.floor);
     checkAchievements();
-    toast("Palier conquis ! Étage " + run.floor);
+    toast((run.endless ? "Palier sans fin conquis" : "Palier conquis") + " ! Étage " + run.floor);
   }
   closeOverlay();
   showScreen("dungeon");
@@ -2175,10 +2552,10 @@ function copyText(text){
 function runSummaryText(entry){
   if (!entry) return "";
   const hero = HEROES[entry.hero] || HEROES.blade;
-  const head = entry.won ? "🏆 Victoire" : "💀 Expédition terminée";
+  const head = entry.endless ? "♾️ Expédition sans fin" : entry.won ? "🏆 Victoire" : "💀 Expédition terminée";
   return head + " — BASTION\n" +
     hero.emoji + " " + hero.name + " · étage " + entry.floor + " · " + entry.kills + " monstres · " + entry.deck + " cartes\n" +
-    "☠️ Ascension " + entry.asc + (entry.daily ? " · 🎯 défi du jour" : "") + "\n" +
+    "☠️ Ascension " + entry.asc + (entry.daily ? " · 🎯 défi du jour" : "") + (entry.blessing && BLESSINGS[entry.blessing] ? " · ✨ " + BLESSINGS[entry.blessing].name : "") + "\n" +
     "🌱 Graine " + entry.seed + "\n" + shareUrl(entry.seed);
 }
 function recordHistory(won){
@@ -2186,6 +2563,8 @@ function recordHistory(won){
   const entry = {
     seed: run.seed || "REPRISE",
     daily: !!run.daily,
+    endless: !!run.endless,
+    blessing: run.blessing || "",
     hero: run.hero,
     floor: run.floor,
     kills: run.kills,
@@ -2194,6 +2573,11 @@ function recordHistory(won){
     won: !!won,
     date: Date.now()
   };
+  const hs = S.meta.heroStats[entry.hero] || { runs:0, wins:0, best:0 };
+  hs.runs++;
+  if (won) hs.wins++;
+  hs.best = Math.max(hs.best, entry.floor);
+  S.meta.heroStats[entry.hero] = hs;
   S.meta.history.unshift(entry);
   S.meta.history = S.meta.history.slice(0, HISTORY_MAX);
   return entry;
@@ -2204,10 +2588,13 @@ function historyRows(){
   return `<div class="history-list">${list.map(e => {
     const hero = HEROES[e.hero] || HEROES.blade;
     const day = e.date ? new Date(e.date).toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit" }) : "";
+    const result = e.endless ? "♾️" : e.won ? "🏆" : "💀";
+    const resultLabel = e.endless ? "Expédition sans fin" : e.won ? "Victoire" : "Défaite";
+    const boon = e.blessing && BLESSINGS[e.blessing] ? " · ✨" : "";
     return `<div class="history-row">
-      <span class="hist-res" title="${e.won ? "Victoire" : "Défaite"}">${e.won ? "🏆" : "💀"}</span>
+      <span class="hist-res" title="${resultLabel}">${result}</span>
       <span class="hist-body"><b>${hero.emoji} ${hero.name}</b>
-        <small>étage ${e.floor} · ${e.kills} monstres · asc. ${e.asc}${e.daily ? " · 🎯" : ""}${day ? " · " + day : ""}</small></span>
+        <small>étage ${e.floor} · ${e.kills} monstres · asc. ${e.asc}${e.daily ? " · 🎯" : ""}${boon}${day ? " · " + day : ""}</small></span>
       <button class="btn small hist-seed" data-act="replaySeed" data-seed="${e.seed}" data-daily="${e.daily ? 1 : 0}" title="Rejouer cette graine">🌱 ${e.seed}</button>
       <button class="icon-btn hist-copy" data-act="copyHistoryLink" data-seed="${e.seed}" aria-label="Copier le lien de cette graine">🔗</button>
     </div>`;
@@ -2241,6 +2628,16 @@ function copyHistoryLink(i, btn){
 // ---------------- RUN END ----------------
 function endRun(reason){
   if (!run){ showScreen("bastion"); renderBastion(); return; }
+  if (run.sandbox){
+    run = null;
+    combat = null;
+    showScreen("bastion");
+    renderBastion();
+    toast("Arène quittée");
+    persist();
+    return;
+  }
+  const endless = !!run.endless;
   const earned = Math.round(run.gold / 2) + run.floor * 5;
   S.meta.crystals += earned;
   S.meta.stats.runs++;
@@ -2254,13 +2651,13 @@ function endRun(reason){
   renderBastion();
   persist();
   checkAchievements();
-  openOverlay(`<h2>Expédition terminée</h2>
+  openOverlay(`<h2>${endless ? "♾️ Expédition sans fin terminée" : "Expédition terminée"}</h2>
     <p>${reason}</p>
     <div class="stat-row"><span>Étage atteint</span><b>${summary.floor}</b></div>
     <div class="stat-row"><span>Monstres vaincus</span><b>${summary.kills}</b></div>
     <div class="stat-row"><span>Or ramené</span><b>${summary.gold} 🪙</b></div>
     <div class="stat-row"><span>Cristaux récoltés</span><b>+${summary.earned} 💎</b></div>
-    ${entry ? `<p class="muted seed-line">🌱 Graine <b>${entry.seed}</b>${entry.daily ? " · 🎯 défi du jour" : ""} · rejoue-la depuis l'historique.</p>` : ""}
+    ${entry ? `<p class="muted seed-line">🌱 Graine <b>${entry.seed}</b>${entry.daily ? " · 🎯 défi du jour" : ""}${entry.blessing && BLESSINGS[entry.blessing] ? " · ✨ " + BLESSINGS[entry.blessing].name : ""} · rejoue-la depuis l'historique.</p>` : ""}
     <div class="overlay-actions">${entry ? `<button class="btn" data-act="copyRunSummary">🔗 Copier le résumé</button>` : ""}<button class="btn primary" data-act="closeOverlay">Retour au bastion</button></div>`);
 }
 
@@ -2290,7 +2687,8 @@ function runVictory(){
     <div class="stat-row"><span>Cartes au paquet</span><b>${summary.deck}</b></div>
     <div class="stat-row"><span>Cristaux gagnés</span><b>+${summary.bonus} 💎</b></div>
     <p class="muted" style="margin-top:10px">${daily ? "Défi du jour terminé : pas de progression d'Ascension, mais la graine reste partageable." : "Ascension " + summary.asc + "/10 débloquée : les prochaines expéditions seront plus dures, avec un meilleur butin."}</p>
-    ${entry ? `<p class="muted seed-line">🌱 Graine <b>${entry.seed}</b>${entry.daily ? " · 🎯 défi du jour" : ""} · partage-la pour défier quelqu'un.</p>` : ""}
+    ${entry ? `<p class="muted seed-line">🌱 Graine <b>${entry.seed}</b>${entry.daily ? " · 🎯 défi du jour" : ""}${entry.blessing && BLESSINGS[entry.blessing] ? " · ✨ " + BLESSINGS[entry.blessing].name : ""} · partage-la pour défier quelqu'un.</p>` : ""}
+    <button class="btn" data-act="startEndless" style="width:100%;margin-top:8px">♾️ Tenter l'expédition sans fin</button>
     <div class="overlay-actions">${entry ? `<button class="btn" data-act="copyRunSummary">🔗 Copier le résumé</button>` : ""}<button class="btn primary" data-act="closeOverlay">Célébrer 🎉</button></div>`);
 }
 
@@ -2369,6 +2767,7 @@ function openTreasure(){
 function treasureClose(){
   const d = run.room.data;
   run.gold += d.gold;
+  if (hasRelic("compass")) run.gold += 20;
   run.deck.push({ id: d.card, up: false });
   if (d.potion){
     if (run.potions.length < run.potionSlots) run.potions.push(d.potion);
@@ -2509,7 +2908,8 @@ function shopServiceCard(kind, i){
     c.up = true;
     toast(CARDS[c.id].name + " améliorée ✨");
   } else if (kind === "transform"){
-    const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity === "rare");
+    const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity === "rare" && cardUnlocked(id));
+    if (!pool.length){ toast("Aucune carte rare débloquée"); return; }
     const newId = pickR(pool);
     run.gold -= s.price;
     const old = CARDS[c.id].name;
@@ -2628,12 +3028,16 @@ function applyEventEffect(fx){
     else toast("Tu perds le pari…");
   }
   if (fx.transform && run.deck.length){
-    const idx = randIntR(0, run.deck.length - 1);
-    const old = CARDS[run.deck[idx].id].name;
-    const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity === "rare");
-    const newId = pickR(pool);
-    run.deck[idx] = { id:newId, up:false };
-    toast(old + " → " + CARDS[newId].name);
+    const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity === "rare" && cardUnlocked(id));
+    if (!pool.length){
+      toast("Aucune carte rare débloquée : l'événement se referme");
+    } else {
+      const idx = randIntR(0, run.deck.length - 1);
+      const old = CARDS[run.deck[idx].id].name;
+      const newId = pickR(pool);
+      run.deck[idx] = { id:newId, up:false };
+      toast(old + " → " + CARDS[newId].name);
+    }
   }
   if (fx.upgrade) run.room.data.pendingUpgrade = true;
   persist();
@@ -3018,7 +3422,12 @@ function toast(msg){
 function enterNodeAction(i, btn){ enterNode(Number(btn.dataset.row), Number(btn.dataset.col)); }
 function startRunAction(i, btn){
   const input = $("#seedInput");
-  startRun(btn.dataset.key, { seed: input ? input.value : pendingSeed, daily: pendingDaily });
+  startRun(btn.dataset.key, {
+    seed: input ? input.value : pendingSeed,
+    daily: pendingDaily,
+    endless: pendingEndless,
+    blessing: pendingBlessing
+  });
 }
 
 function toggleMotion(){
@@ -3040,7 +3449,7 @@ function confirmReset(){
 
 const ACTIONS = {
   newRun, resumeRun, defend: startSiege, startRun: startRunAction,
-  startDaily, randomSeed, replaySeed: replaySeedAction,
+  startDaily, startEndless, startSandbox, randomSeed, replaySeed: replaySeedAction, pickBlessing,
   suspendRun, abandonRun, confirmAbandon,
   enterNode: enterNodeAction, playCard, targetEnemy, endTurn, usePotion,
   chooseCard, skipReward,
@@ -3052,8 +3461,9 @@ const ACTIONS = {
   eventChoice, eventUpgrade, treasureClose, roomLeave: closeRoom,
   siegeRepair, siegeRally, siegeMeteor, siegeBoost, siegeQuit,
   toggleMotion, toggleTextSize, toggleContrast, resetSave, confirmReset,
-  openCodex, codexTab: (i, btn) => openCodex(btn.dataset.key),
+  openCodex: () => openCodex("cards"), codexTab: (i, btn) => openCodex(btn.dataset.key),
   toggleSound, openHelp: () => openHelp(false), closeIntro,
+  toggleMusic,
   exportSave, copySave, importSave, restoreSave, reloadApp,
   copyRunSummary, copyRunLink, copyHistoryLink, openHistory,
   closeOverlay
@@ -3090,6 +3500,31 @@ function onKey(e){
     return;
   }
   if (currentScreen === "combat" && combat && !combat.over){
+    if (combat.pending !== null){
+      const living = combat.enemies.map((en, i) => ({ en, i })).filter(x => x.en.hp > 0);
+      if (living.length){
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight"){
+          e.preventDefault();
+          const at = living.findIndex(x => x.i === combat.targetIdx);
+          const next = e.key === "ArrowRight" ? (at + 1) % living.length : (at - 1 + living.length) % living.length;
+          combat.targetIdx = living[next].i;
+          renderCombat();
+          return;
+        }
+        if (e.key === "Enter"){
+          e.preventDefault();
+          targetEnemy(combat.targetIdx);
+          return;
+        }
+      }
+      if (e.key === "Escape"){
+        e.preventDefault();
+        combat.pending = null;
+        combat.targetIdx = null;
+        renderCombat();
+        return;
+      }
+    }
     if (e.key === "e" || e.key === "E"){ endTurn(); return; }
     const n = parseInt(e.key, 10);
     if (n >= 1 && n <= 9){ playCard(n - 1); return; }
@@ -3130,6 +3565,13 @@ function init(){
 
   document.addEventListener("click", onAction);
   document.addEventListener("keydown", onKey);
+  const kickMusic = () => { if (S.meta.settings.music) SFX.musicStart(); };
+  window.addEventListener("pointerdown", kickMusic, { once:true });
+  window.addEventListener("keydown", kickMusic, { once:true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) SFX.musicStop();
+    else if (S.meta.settings.music) SFX.musicStart();
+  });
 
   // 3D tilt on the card hand (desktop pointers only).
   const handEl = $("#hand");

@@ -24,7 +24,7 @@ if (/TODO|FIXME|XXX|HACK/.test(html)) fail("leftover TODO/FIXME marker");
 const pure = js.replace(/\ninit\(\);\s*$/, "");
 let D = {};
 try {
-  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT, HISTORY_MAX, VICTORY_FLOOR, ASCENSION, SEED_ALPHABET };")();
+  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT, HISTORY_MAX, VICTORY_FLOOR, ASCENSION, SEED_ALPHABET, CARD_UNLOCKS, BLESSINGS, BOON_COST };")();
 } catch (e) { fail("pure eval: " + e.message); }
 
 // 3b) release invariants: seeded runs, ascension curve, run history
@@ -50,8 +50,29 @@ for (const fn of ["startRun", "openHeroSelect", "genMap", "makeEnemies", "pickRe
 }
 if (!/run\.rngState/.test(js)) fail("run rng state is not persisted");
 if (!/function nextRand\(\)[\s\S]{0,400}run\.rngState/.test(js)) fail("nextRand does not advance run.rngState");
-for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard"]) {
-  if (!js.includes(needle)) fail("missing v9 feature marker: " + needle);
+for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard", "startEndless", "pickBlessing", "heroStats", "cardUnlocked", "boonChoices", "startSandbox", "musicStart"]) {
+  if (!js.includes(needle)) fail("missing v10 feature marker: " + needle);
+}
+if (Object.keys(D.CARDS || {}).length < 40) fail("card pool below v10 target");
+if (Object.keys(D.ENEMIES || {}).length < 24) fail("enemy pool below v10 target");
+if (Object.keys(D.RELICS || {}).length < 14) fail("relic pool below v10 target");
+if ((D.EVENTS || []).length < 10) fail("event pool below v10 target");
+
+// 3c) collection and bastion blessings
+if (D.CARD_UNLOCKS && D.CARDS) {
+  for (const [id, u] of Object.entries(D.CARD_UNLOCKS)) {
+    if (!D.CARDS[id]) fail("unlock points to unknown card: " + id);
+    if (!u.label || !(u.need > 0)) fail("bad unlock rule: " + id);
+    if (!["runsWon", "bosses", "kills", "siegeWins", "bestFloor", "ascension"].includes(u.stat)) fail("bad unlock stat " + u.stat + " for " + id);
+  }
+  if (Object.keys(D.CARD_UNLOCKS).length < 8) fail("too few card unlocks");
+}
+if (D.BLESSINGS) {
+  if (Object.keys(D.BLESSINGS).length < 5) fail("too few blessings");
+  for (const [id, b] of Object.entries(D.BLESSINGS)) {
+    if (!b.name || !b.emoji || !b.desc || typeof b.apply !== "function") fail("bad blessing: " + id);
+  }
+  if (!(D.BOON_COST > 0)) fail("bad blessing cost");
 }
 
 // 4) cards
@@ -155,7 +176,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v9"/.test(sw)) fail("service worker cache not bumped to v9");
+if (!/const CACHE = "quiz-eclair-v10"/.test(sw)) fail("service worker cache not bumped to v10");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

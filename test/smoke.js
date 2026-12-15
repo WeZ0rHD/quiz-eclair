@@ -42,6 +42,9 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert($$(".ach").length === 11, "11 achievements listed");
   assert(!$("#achievementsPanel").textContent.includes("undefined"), "achievements render clean");
   assert($("#settingsPanel").textContent.includes("Réinitialiser"), "settings panel");
+  assert(ev("cardUnlocked('strike')") === true, "starter card unlocked");
+  assert(ev("cardUnlocked('fury')") === false, "rare card locked at first");
+  assert(ev("pickRewardCards(40).every(id => cardUnlocked(id))"), "reward pool only offers unlocked cards");
 
   // A2. onboarding, codex and sound settings
   assert(!doc.getElementById("overlay").hidden, "intro overlay on first run");
@@ -50,12 +53,17 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(ev("S.meta.seenIntro") === true, "intro dismissed and remembered");
   $("[data-act='openCodex']").click();
   assert(overlayText().includes("Codex"), "codex opens");
+  assert(overlayText().includes("Terminer 1 expédition"), "codex shows locked card conditions");
   doc.querySelector("[data-act='codexTab'][data-key='relics']").click();
   assert(overlayText().includes("Cœur de pierre"), "codex relics tab");
   $("[data-act='closeOverlay']").click();
   const soundBefore = ev("S.meta.settings.sound");
   $("[data-act='toggleSound']").click();
   assert(ev("S.meta.settings.sound") === !soundBefore, "sound toggled");
+  const musicBefore = ev("S.meta.settings.music");
+  $("[data-act='toggleMusic']").click();
+  assert(ev("S.meta.settings.music") === !musicBefore, "music toggled");
+  $("[data-act='toggleMusic']").click();
   $("[data-act='toggleSound']").click();
   $("[data-act='toggleTextSize']").click();
   assert(doc.body.classList.contains("text-large"), "large text applied");
@@ -79,17 +87,26 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(ev("S.meta.shards") === shardsBefore + 3, "prestige grants shards");
   assert(ev("lv('mine')") === 1, "prestige resets buildings");
 
-  // C. hero select -> shade run (with an explicit seed)
+  // C. hero select -> shade run (explicit seed + bastion blessing)
+  ev("S.meta.crystals = 200; renderBastion();");
   $("[data-act='newRun']").click();
   assert(!doc.getElementById("overlay").hidden, "hero select overlay");
   assert($$("[data-act='startRun']").length === 3, "3 heroes offered");
+  assert($$("[data-act='pickBlessing']").length === 3, "3 blessings offered");
   const seedInput = doc.getElementById("seedInput");
   assert(!!seedInput, "seed input offered");
   seedInput.value = "SMOKE1";
+  const boonBtn = $("[data-act='pickBlessing']");
+  const boonKey = boonBtn.dataset.key;
+  boonBtn.click();
+  assert(ev("S.meta.crystals") === 200, "blessing not paid before the run starts");
+  assert(doc.getElementById("seedInput").value === "SMOKE1", "seed kept while picking a blessing");
   doc.querySelector("[data-act='startRun'][data-key='shade']").click();
   assert(active("scr-dungeon"), "dungeon after hero pick");
   assert(ev("run.hero") === "shade", "shade selected");
   assert(ev("run.seed") === "SMOKE1", "seed applied");
+  assert(ev("run.blessing") === boonKey, "blessing applied to the run");
+  assert(ev("S.meta.crystals") >= 140 && ev("S.meta.crystals") < 145, "blessing paid once");
   assert(ev("typeof run.rngState") === "number", "run rng state stored");
   assert(ev("(() => { const rs = run.rngState; const a = [nextRand(), nextRand(), nextRand()]; run.rngState = rs; const b = [nextRand(), nextRand(), nextRand()]; return JSON.stringify(a) === JSON.stringify(b); })()"), "seeded rng replayable");
   assert(ev("run.map.rows.length") === 7 && ev("run.map.rows[0].length") === 4, "7x4 map");
@@ -101,11 +118,20 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(ev("combat.enemies.length >= 1"), "enemies present");
   assert(ev("combat.hand.length") === 7, "shade passive: 7 cards on turn 1");
 
+  // D1b. keyboard targeting: play a target card, confirm with Enter
+  const kb = ev("(() => { const i = combat.hand.findIndex(c => CARDS[c.id].target); playCard(i); return { i, t: combat.targetIdx, pending: combat.pending }; })()");
+  assert(kb.t >= 0 && kb.pending === kb.i, "target card waits for a target");
+  const hpBeforeKb = ev("combat.enemies[combat.targetIdx].hp + combat.enemies[combat.targetIdx].block");
+  doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert(ev("combat.pending") === null, "Enter confirms the target");
+  assert(ev(`combat.enemies[${kb.t}].hp + combat.enemies[${kb.t}].block`) < hpBeforeKb, "keyboard target took damage");
+
   // D2. potion use inside the fight
+  const potionsBefore = ev("run.potions.length");
   ev("combat.hero.hp = 5;");
   doc.querySelector(".potion").click();
   assert(ev("combat.hero.hp") === 25, "potion healed 20");
-  assert(ev("run.potions.length") === 0, "potion consumed");
+  assert(ev("run.potions.length") === potionsBefore - 1, "potion consumed");
 
   ev("combat.enemies.forEach(e => { e.hp = 1; }); combat.hero.hp = combat.hero.maxHp; renderCombat();");
   let guard = 0;
@@ -240,6 +266,10 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom2.window.eval("S.meta.history[0].won === true"), "history records the win");
   assert(dom2.window.eval("S.meta.history[0].seed") === victorySeed, "history keeps the seed");
   assert(dom2.window.eval("runSummaryText(S.meta.history[0]).includes('Graine')"), "share summary includes the seed");
+  assert(dom2.window.eval("S.meta.heroStats.blade.wins") === 1, "hero dashboard counts the win");
+  assert(doc2.getElementById("dashboardPanel").textContent.includes("Lame"), "dashboard rendered");
+  assert(dom2.window.eval("cardUnlocked('fury')") === true, "victory unlocks a rare card");
+  assert(doc2.getElementById("btnEndless").hidden === false, "endless mode unlocked by victory");
   dom2.window.eval("openHistory();");
   assert(doc2.querySelectorAll(".history-row").length >= 1, "history overlay lists runs");
   doc2.querySelector("[data-act='closeOverlay']").click();
@@ -260,6 +290,29 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   dom2.window.eval("endRun('Test du défi du jour');");
   assert(dom2.window.eval("S.meta.history[0].daily === true"), "daily run archived");
   doc2.querySelector("[data-act='closeOverlay']").click();
+  dom2.window.eval("startDaily();");
+  assert(doc2.querySelectorAll("[data-act='pickBlessing']").length === 0, "no blessings in the daily");
+  doc2.querySelector("[data-act='closeOverlay']").click();
+
+  // K3. endless mode: a floor-3 boss pushes to floor 4 instead of ending
+  dom2.window.eval("startRun('blade', { seed:'ENDLESS', endless: true });");
+  assert(dom2.window.eval("run.endless") === true, "endless run flagged");
+  dom2.window.eval("run.floor = 3; run.reward = { boss:true, cards:['rush'], relic:null, gold:0, crystals:0 }; finishReward();");
+  assert(dom2.window.eval("run !== null && run.floor === 4"), "endless continues after victory floor");
+  assert(dom2.window.eval("S.meta.stats.bestFloor >= 4"), "endless raises the best floor");
+  dom2.window.eval("endRun('Test du mode infini');");
+  assert(dom2.window.eval("S.meta.history[0].endless === true"), "endless run archived");
+  assert(dom2.window.eval("S.meta.history[0].floor") === 4, "endless depth archived");
+  doc2.querySelector("[data-act='closeOverlay']").click();
+
+  // K4. sandbox: no rewards, no history, hero restored
+  const historyBeforeSandbox = dom2.window.eval("S.meta.history.length");
+  dom2.window.eval("startSandbox();");
+  assert(dom2.window.eval("run.sandbox") === true, "sandbox flagged");
+  assert(dom2.window.eval("combat !== null"), "sandbox starts a fight");
+  dom2.window.eval("combat.enemies.forEach(e => { e.hp = 0; }); checkCombatEnd();");
+  assert(dom2.window.eval("run") === null, "sandbox closes without a run");
+  assert(dom2.window.eval("S.meta.history.length") === historyBeforeSandbox, "sandbox adds no history");
   dom2.window.close();
 
   // J. v1 save migration: meta kept, incompatible run dropped
@@ -296,5 +349,5 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
 
   const realErrors = errors.filter(e => !/Not implemented/.test(e));
   assert(realErrors.length === 0, "no JS errors: " + realErrors.join(" | "));
-  console.log("SMOKE BASTION V9 OK");
+  console.log("SMOKE BASTION V10 OK");
 })().catch(e => { console.error("SMOKE FAIL:", e.message); process.exit(1); });

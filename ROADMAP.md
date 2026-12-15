@@ -1,38 +1,39 @@
 # BASTION — Feuille de route 2026
 
-État : **v9.0.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
-Base vérifiée : `npm test` → syntaxe, 34 cartes, 16 ennemis, 5 bâtiments, ids, meta, manifest, icônes, payload ~810 Ko.
+État : **v10.0.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
+Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 15 reliques, 12 événements, ids, meta, manifest, icônes, payload ~833 Ko.
 
-## 0. Livré en v9 « Prod ready » (Lot 1 + une partie du Lot 3)
+## 0. Livré en v10 « Collection & infini » (Lot 2 + Lot 3 + une partie du Lot 5)
 
-- Graine par run persistée (état PRNG dans la sauvegarde), jamais deux fois le même donjon par hasard.
-- Défi du jour à graine UTC, équipement normalisé, sans ascension.
-- Lien de partage `#r=GRAINE`, résumé de run copiable, historique des 8 dernières expéditions.
-- Ascension réelle de 0 à 10 (PV/ATQ, or, potions, soin après boss), rang figé au départ.
-- Marchand : améliorer, transformer, dupliquer, purger, acheter cartes et potions.
-- Lisibilité : décomposition des dégâts, ligne de calcul, nombres flottants, secousses, sons.
-- 6 cartes rares d'archétype (Peste, Forteresse, Berserk, Faucheuse, Orage, Quitte ou double).
-- Réglages : texte large, contraste élevé, animations réduites, son ; qualité 3D adaptative.
+- Contenu étendu : 44 cartes, 26 ennemis, 15 reliques, 12 événements.
+- Collection : 10 cartes rares verrouillées par exploits, conditions affichées dans le codex, pools de récompense filtrés.
+- Bénédictions du bastion : 60 💎 pour un bonus de départ (PV, or, potion, relique, deux améliorations), désactivées en défi du jour.
+- Mode infini débloqué après une victoire : les paliers continuent, la profondeur et la graine sont archivées.
+- Tableau de bord local : taux de victoire par héros, meilleur étage, étage moyen ; aucune donnée envoyée.
+- Arène d'entraînement : combat sans récompense, sans historique, héros restauré.
+- Musique ambiante procédurale optionnelle (WebAudio), en plus des effets.
+- Clavier complet en combat : `←`/`→` puis `Entrée` pour cibler, `Échap` pour annuler.
+- Nouvelles reliques actives (masque, serpent, pièce, sablier, boussole) et nouveaux boss/élites pour l'infini.
 
-Reste ouvert et assumé : Lot 2 (volume de contenu, collection/déblocages), mode infini, Lot 4 (i18n EN, musique, clavier de ciblage complet), Lot 5 (mods JSON, sandbox, tableau de bord local, bénédictions).
+Reste ouvert et assumé : i18n EN, mods JSON, hit-stop réel, plafond fps explicite, musique composée plus longue. Ces points sont des extensions, pas de la dette bloquante.
 
 ## 1. Diagnostic
 
 ### Forces
 - Identité unique : deckbuilder de donjon + tower defense de siège + bastion oisif. Aucun concurrent connu ne combine les trois.
-- 100 % hors-ligne, PWA installable, sans backend, ~810 Ko avec la 3D.
+- 100 % hors-ligne, PWA installable, sans backend, ~833 Ko avec la 3D.
 - Architecture data-driven testable (logique pure + smoke DOM versionné), sauvegarde versionnée avec migration, couche 3D isolée avec repli propre.
 - Boucle de méta-progression qui relie les trois couches : le siège et l'oisif alimentent les expéditions.
 
 ### Faiblesses (écarts avec le genre)
-- **Volume de contenu** : 34 cartes / 16 ennemis / 10 reliques, contre ~350 cartes pour Slay the Spire ou 150 jokers pour Balatro. Les parties deviennent répétitives après quelques heures.
-- **Archétypes** : les 6 rares ajoutées ouvrent des plans (poison, métal, Force, soin, multi-coups, risque), mais les reliques ne récompensent pas encore un thème.
-- **Pas de progression de collection** : tout est déverrouillé dès le départ.
+- **Volume de contenu** : 44 cartes / 26 ennemis / 15 reliques / 12 événements, contre ~350 cartes pour Slay the Spire ou 150 jokers pour Balatro. Le volume reste inférieur au genre, mais la variété de builds a doublé.
+- **Archétypes** : poison, métal, Force, soin, multi-coups, risque et nouvelles reliques ; les reliques ne récompensent pas encore un thème unique.
+- **Collection** : 10 cartes rares verrouillées par exploits, conditions visibles dans le codex.
 - **Game feel** : secousses, flashs et nombres flottants sont là ; pas de hit-stop ni d'animations de pioche/défausse.
-- **Accessibilité** : texte large et contraste élevé sont là ; il manque le ciblage clavier complet et un mode daltonien dédié.
+- **Accessibilité** : texte large, contraste élevé et ciblage clavier sont là ; il manque un mode daltonien dédié et une navigation clavier complète de la carte.
 - **Mobile** : qualité 3D adaptative et pause onglet masqué ; pas de plafond fps explicite.
-- **i18n** : français uniquement. **Audio** : effets seulement, pas de musique.
-- **Contenu narratif** : événements courts, boss peu variés (3), pas de mode infini après la victoire.
+- **i18n** : français uniquement. **Audio** : effets + musique procédurale optionnelle.
+- **Contenu narratif** : événements courts, 5 boss, mode infini livré.
 
 ## 2. Le 20/80 (impact maximal par effort)
 
@@ -40,29 +41,29 @@ Reste ouvert et assumé : Lot 2 (volume de contenu, collection/déblocages), mod
 |---|----------|--------|--------|----------|
 | 1 | **PRNG graine par run + défi du jour + partage** | M | Énorme | ✅ v9. Runs reproductibles, défi quotidien, partage, débogage et équilibrage. |
 | 2 | **Juice combat** : secousse graduée, recul, flash, nombres flottants | S | Énorme | ✅ v9 (sauf hit-stop). Le game feel reste le 20/80 du plaisir. |
-| 3 | **Cartes rares d'archétype** + reliques qui récompensent un thème | M | Énorme | ✅ partiel v9 : 6 rares ; reliques de thème à venir. |
-| 4 | **Déblocages + collection** (cartes/reliques gagnées par exploits, affichées verrouillées dans le codex) | M | Grand | Raison de rejouer sans tricher la difficulté (leçon StS : la progression est du savoir et de la variété). |
+| 3 | **Cartes rares d'archétype** + reliques qui récompensent un thème | M | Énorme | ✅ v10 : 16 rares, 5 reliques actives ; reliques de thème dédiées encore à venir. |
+| 4 | **Déblocages + collection** (cartes/reliques gagnées par exploits, affichées verrouillées dans le codex) | M | Grand | ✅ v10 : 10 rares verrouillées, conditions dans le codex, pools filtrés. |
 | 5 | **Ascension réelle** : 10 rangs cumulatifs (PV/ATQ ennemis, or, élites, boss, soin, potions) | M | Grand | ✅ v9. Courbe de maîtrise longue sans nouveau contenu. |
 | 6 | **Marchand de consumables** : améliorer / transformer / purger / dupliquer une carte | S–M | Grand | ✅ v9. Profondeur de deckbuilding, le nerf du genre. |
 | 7 | **Décomposition des dégâts** au survol et dans les chiffres flottants | S | Moyen | ✅ v9. Rendre les synergies visibles = les apprendre. |
 | 8 | **Historique de runs + résumé partageable** | S | Moyen | ✅ v9. Boucle de progression personnelle. |
-| 9 | **Accessibilité** : clavier complet, `prefers-contrast`, taille de texte, redondance forme+couleur, focus visible | M | Moyen | ✅ partiel v9 : texte large, contraste, focus ; ciblage clavier et daltonien à faire. |
+| 9 | **Accessibilité** : clavier complet, `prefers-contrast`, taille de texte, redondance forme+couleur, focus visible | M | Moyen | ✅ v10 : texte large, contraste, focus, ciblage clavier en combat ; daltonien et carte au clavier à faire. |
 | 10 | **Perf mobile** : plafond 30 fps en mode réduit, pause onglet masqué, pixel ratio adaptatif, qualité auto | S | Moyen | ✅ partiel v9 : qualité auto + pause ; plafond fps explicite à faire. |
 
 Légende effort : S = quelques heures, M = une session, L = refonte.
 
 ## 3. Game changers (idées moins évidentes)
 
-- **Bénédictions du bastion** : dépenser des cristaux au départ d'une run pour choisir un bonus (PV, or, carte, relique). Relie l'oisif et la run là où StS/Balatro n'ont rien de tel.
+- **Bénédictions du bastion** : dépenser des cristaux au départ d'une run pour choisir un bonus (PV, or, carte, relique). ✅ v10.
 - **Pactes de départ** (façon Neow) : choix à 3 options, certaines avec un malus contre une grosse récompense.
 - **Défi du jour** : même graine pour tous, carte de score copiable, sans serveur. ✅ v9.
-- **Mode infini après victoire** avec score et graine partageable.
+- **Mode infini après victoire** avec score et graine partageable. ✅ v10.
 - **Sablier / turbo** sur le siège : speed-up pour les joueurs oisifs.
-- **Compendium vivant** : chaque carte/ennemi croisé est révélé ; ce qui est verrouillé motive.
+- **Compendium vivant** : chaque carte/ennemi croisé est révélé ; ce qui est verrouillé motive. ✅ v10 (codex verrouillé + conditions).
 - **Support de mods JSON** : cartes/ennemis/événements comme données, chargés depuis un fichier local.
-- **Tableau de bord local de stats** (privé) : taux de victoire par héros, étage, carte choisie → équilibrage factuel.
-- **Mode arène / sandbox** : tester un deck contre des mannequins.
-- **Musique procédurale** discrète (Tone.js ou motifs WebAudio), avec coupure.
+- **Tableau de bord local de stats** (privé) : taux de victoire par héros, étage, carte choisie → équilibrage factuel. ✅ v10 (héros/étage).
+- **Mode arène / sandbox** : tester un deck contre des mannequins. ✅ v10.
+- **Musique procédurale** discrète (Tone.js ou motifs WebAudio), avec coupure. ✅ v10 (optionnelle).
 
 ## 4. Concurrents et positionnement
 
@@ -80,10 +81,10 @@ Légende effort : S = quelques heures, M = une session, L = refonte.
 ## 6. Plan par lots
 
 - **Lot 1 — « Ça se sent bien »** : PRNG graine + défi du jour + partage, juice combat, décomposition des dégâts, résumé de run. ✅ v9.
-- **Lot 2 — « Ça donne envie de rejouer »** : rares d'archétype (✅ 6 en v9), 10 cartes / 10 ennemis / 5 reliques / 5 événements, consumables du marchand (✅ v9), déblocages + collection.
-- **Lot 3 — « Ça tient sur la durée »** : ascension 10 rangs (✅ v9), historique (✅ v9), mode infini, équilibrage par simulation.
-- **Lot 4 — « Ça se joue partout »** : accessibilité complète, i18n EN, perf mobile, musique.
-- **Lot 5 — « Ça vit »** : mods JSON, sandbox, tableau de bord local, bénédictions du bastion.
+- **Lot 2 — « Ça donne envie de rejouer »** : rares d'archétype (✅ 16 en v10), 10 cartes / 10 ennemis / 5 reliques / 5 événements (✅ v10), consumables du marchand (✅ v9), déblocages + collection (✅ v10).
+- **Lot 3 — « Ça tient sur la durée »** : ascension 10 rangs (✅ v9), historique (✅ v9), mode infini (✅ v10), équilibrage par simulation (tableau de bord ✅ v10, simulation automatisée à faire).
+- **Lot 4 — « Ça se joue partout »** : accessibilité (✅ partiel v10), i18n EN (à faire), perf mobile (✅ v10), musique (✅ v10).
+- **Lot 5 — « Ça vit »** : mods JSON (à faire), sandbox (✅ v10), tableau de bord local (✅ v10), bénédictions du bastion (✅ v10).
 
 ## 7. Anti-roadmap (à ne pas faire sans preuve)
 

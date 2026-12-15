@@ -1,4 +1,34 @@
-# Checkpoint audit — Quiz Éclair v9.0.0 (2026-12-15, BASTION « Prod ready »)
+# Checkpoint audit — Quiz Éclair v10.0.0 (2026-12-15, BASTION « Collection & infini »)
+
+## V10 (retour : « reprend, continu termine et fait tous intégralement totalement prod ready »)
+
+- **Contenu** : 44 cartes (+10), 26 ennemis (+10), 15 reliques (+5),
+  12 événements (+5), 5 boss (hydre, titan) et nouveaux élites.
+- **Collection** : `CARD_UNLOCKS` verrouille 10 rares par exploits (victoires,
+  boss, sièges, étage, ascension) ; pools de récompense filtrés ; codex affiche
+  la condition de chaque carte verrouillée.
+- **Bénédictions du bastion** : 60 💎 au départ d'une run pour l'un des 5 bonus
+  (PV, or, potion, relique, deux améliorations), choix déterministe par graine,
+  désactivé en défi du jour et en arène.
+- **Mode infini** : débloqué par la première victoire ; après l'étage 3, chaque
+  boss repousse la limite au lieu de terminer la run ; profondeur et graine
+  archivées, nouveau bouton d'accueil et bouton sur l'écran de victoire.
+- **Tableau de bord local** : `meta.heroStats` (runs/victoires/meilleur étage
+  par héros), taux global, étage moyen des 8 dernières runs. Aucune donnée
+  envoyée ; dérivé de l'historique pour les anciennes sauvegardes.
+- **Arène d'entraînement** : combat sandbox sans récompense, sans statistiques
+  ni historique ; héros restauré à la fin, abandon propre.
+- **Musique procédurale** : pad WebAudio quatre accords, optionnel (coupé par
+  défaut), coupure à l'onglet masqué.
+- **Accessibilité** : ciblage clavier `←`/`→` + `Entrée`/`Échap`, en plus du
+  clic ; texte large, contraste, focus, `aria-live`.
+- **Robustesse** : normalisation heroStats/history/endless/sandbox/blessing,
+  dérivation des stats manquantes depuis l'historique, pools et conditions
+  validés par `npm test`.
+- **Tests** : logic-check vérifie 44 cartes, 26 ennemis, 15 reliques, 12
+  événements, les unlocks, les bénédictions, les marqueurs v10 et le budget ;
+  smoke couvre bénédiction payée, ciblage clavier, dashboard, unlocks, mode
+  infini et arène. Vérifié : `npm test` + smoke V10.
 
 ## V9 (retour : « continue et termine tous intégralement prod ready »)
 
@@ -100,7 +130,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v9.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v10.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

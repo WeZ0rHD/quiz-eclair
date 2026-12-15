@@ -34,5 +34,13 @@ V9-5,Produit,Pas d'historique ni de partage de run,Corrigé+Testé,Profonde,"met
 V9-6,Accessibilite,Taille de texte et contraste non reglables,Corrigé+Testé,Moyenne,"settings.largeText/highContrast + applyDisplaySettings","Confort insuffisant","Classes body text-large/high-contrast persistees + tests",A7
 V9-7,Qualite,Contenu limite apres plusieurs runs,Partiel,Moyenne,"CARDS 34 (6 rares d'archetype)","Volume encore faible face au genre","Ajout de 6 rares; extension et collection au Lot 2",V6-3
 V9-8,Qualite,3D couteuse sur mobile,Corrigé+Testé,Moyenne,"pixelCap + watchdog fps + pause onglet","Batterie et framerate","Qualite adaptative 2->1 sans descendre sous 1x",V7-1
+V10-1,Contenu,Volume encore faible face au genre,Corrigé+Testé,Profonde,"44 cartes, 26 ennemis, 15 reliques, 12 evenements","Rejouabilite limitee","Ajout de 10 cartes, 10 ennemis, 5 reliques, 5 evenements, 5 boss",V9-7
+V10-2,Produit,Toutes les cartes disponibles des le depart,Corrigé+Testé,Profonde,"CARD_UNLOCKS + cardUnlocked + pools filtres + codex","Pas de progression de collection","10 rares verrouillees par exploits, conditions affichees",V10-1
+V10-3,Produit,Cristaux oisifs sans usage dans les runs,Corrigé+Testé,Moyenne,"BOON_COST + BLESSINGS + pickBlessing","Economie idle deconnectee","5 benedictions payantes au depart, desactivees en daily/arene",V9-1
+V10-4,Jeu,Pas de mode infini apres la victoire,Corrigé+Testé,Profonde,"run.endless + finishReward + startEndless","Duree de vie limitee","Paliers sans fin, profondeur archivee, bouton accueil/victoire",V9-2
+V10-5,Produit,Pas de stats par heros,Corrigé+Testé,Moyenne,"meta.heroStats + renderDashboard","Equilibrage non mesurable","Runs/victoires/meilleur etage par heros, etage moyen, local only",V9-5
+V10-6,Jeu,Pas d'arene de test,Corrigé+Testé,Moyenne,"run.sandbox + combatVictory/Defeat + startSandbox","Impossible de tester un deck","Combat sans recompense/historique, heros restaure",V10-1
+V10-7,Accessibilite,Ciblage uniquement a la souris,Corrigé+Testé,Moyenne,"onKey ArrowLeft/Right + Enter + targetIdx","Clavier incomplet","Ciblage clavier visible et annulable",V9-6
+V10-8,Audio,Aucune musique,Corrigé+Testé,Moyenne,"SFX musicStart/stop + toggleMusic","Ambiance absente","Pad WebAudio optionnel, coupe onglet masque",V9-8
 
 
