@@ -44,5 +44,6 @@ V10-7,Accessibilite,Ciblage uniquement a la souris,Corrigé+Testé,Moyenne,"onKe
 V10-8,Audio,Aucune musique,Corrigé+Testé,Moyenne,"SFX musicStart/stop + toggleMusic","Ambiance absente","Pad WebAudio optionnel, coupe onglet masque",V9-8
 V10-9,Accessibilite,Carte non navigable au clavier,Corrigé+Testé,Legere,"onKey fleches + data-act=enterNode focalises","Clavier incomplet","Navigation circulaire des noeuds disponibles",V10-7
 V10-10,Mods,Aucun support de contenu local,Corrigé+Testé,Profonde,"MOD_KEY + applyCustomCards + openMods/importMods/clearMods","Extensibilite nulle","Pack JSON de cartes valide, local only, pools/codex integres",V10-1
+V10-11,Robustesse,Pool de recompenses vide possible si toutes les rares sont verrouillees,Corrigé+Testé,Legere,"makeRoomData + fx.card fallback","Crash potentiel sur tres vieille sauvegarde ou pack restrictif","Fallback strike/+20 or et garde sur le pool",V10-2
 
 

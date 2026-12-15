@@ -1,4 +1,4 @@
-# Checkpoint audit — Quiz Éclair v10.2.0 (2026-12-15, BASTION « Collection & infini »)
+# Checkpoint audit — Quiz Éclair v10.2.1 (2026-12-15, BASTION « Collection & infini »)
 
 ## V10 (retour : « reprend, continu termine et fait tous intégralement totalement prod ready »)
 
@@ -136,7 +136,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v10.2.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v10.2.1 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

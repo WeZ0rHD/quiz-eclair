@@ -2824,9 +2824,10 @@ function runVictory(){
 // ---------------- ROOMS ----------------
 function makeRoomData(type){
   if (type === "treasure"){
+    const rewards = pickRewardCards(3);
     return {
       gold: randIntR(18, 30) + run.floor * 4,
-      card: pickR(pickRewardCards(3)),
+      card: rewards.length ? pickR(rewards) : "strike",
       potion: nextRand() < 0.5 ? pickR(Object.keys(POTIONS)) : null
     };
   }
@@ -3147,9 +3148,15 @@ function applyEventEffect(fx){
     else { run.gold += 30; toast("Reliques épuisées : +30 🪙"); }
   }
   if (fx.card){
-    const id = pickR(pickRewardCards(1));
-    run.deck.push({ id, up:false });
-    toast(CARDS[id].name + " ajoutée");
+    const choices = pickRewardCards(1);
+    if (choices.length){
+      const id = pickR(choices);
+      run.deck.push({ id, up:false });
+      toast(CARDS[id].name + " ajoutée");
+    } else {
+      run.gold += 20;
+      toast("Aucune carte disponible : +20 🪙");
+    }
   }
   if (fx.gamble){
     run.gold -= fx.gamble;
