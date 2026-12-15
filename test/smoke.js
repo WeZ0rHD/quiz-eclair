@@ -111,6 +111,10 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(ev("(() => { const rs = run.rngState; const a = [nextRand(), nextRand(), nextRand()]; run.rngState = rs; const b = [nextRand(), nextRand(), nextRand()]; return JSON.stringify(a) === JSON.stringify(b); })()"), "seeded rng replayable");
   assert(ev("run.map.rows.length") === 7 && ev("run.map.rows[0].length") === 4, "7x4 map");
   assert($$("[data-act='enterNode']").length === 4, "4 entry nodes available");
+  const firstNode = $("[data-act='enterNode']");
+  firstNode.focus();
+  doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert(doc.activeElement !== firstNode && doc.activeElement.dataset.act === "enterNode", "arrow keys move on the map");
 
   // D. first combat node
   doc.querySelector("[data-act='enterNode'][data-row='0'][data-col='0']").click();

@@ -1,4 +1,4 @@
-# Checkpoint audit — Quiz Éclair v10.0.0 (2026-12-15, BASTION « Collection & infini »)
+# Checkpoint audit — Quiz Éclair v10.1.0 (2026-12-15, BASTION « Collection & infini »)
 
 ## V10 (retour : « reprend, continu termine et fait tous intégralement totalement prod ready »)
 
@@ -20,8 +20,9 @@
   ni historique ; héros restauré à la fin, abandon propre.
 - **Musique procédurale** : pad WebAudio quatre accords, optionnel (coupé par
   défaut), coupure à l'onglet masqué.
-- **Accessibilité** : ciblage clavier `←`/`→` + `Entrée`/`Échap`, en plus du
-  clic ; texte large, contraste, focus, `aria-live`.
+- **Accessibilité** : ciblage clavier `←`/`→` + `Entrée`/`Échap`, navigation
+  de la carte aux flèches, en plus du clic ; texte large, contraste, focus,
+  `aria-live`.
 - **Robustesse** : normalisation heroStats/history/endless/sandbox/blessing,
   dérivation des stats manquantes depuis l'historique, pools et conditions
   validés par `npm test`.
@@ -130,7 +131,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v10.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v10.1.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

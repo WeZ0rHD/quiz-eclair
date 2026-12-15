@@ -1420,7 +1420,7 @@ function openHelp(isIntro){
       <p>⛏️ <b>Bâtiments</b> : la mine produit des cristaux même hors-ligne (8 h max).</p>
       <p>✨ <b>Bénédiction</b> : au départ d'une expédition, dépense 60 💎 pour un bonus de départ (PV, or, potion, relique, améliorations).</p>
       <p>🌱 <b>Graine</b> : chaque donjon a une graine. Partage le lien ou rejoue une graine depuis l'historique. Le défi du jour est le même pour tout le monde. Après une victoire, le mode ♾️ infini s'ouvre.</p>
-      <p>⌨️ Sur desktop : touches 1-9 pour jouer une carte, ←/→ puis Entrée pour choisir une cible, E pour finir le tour, Échap pour fermer.</p>
+      <p>⌨️ Sur desktop : flèches pour parcourir la carte, 1-9 pour jouer une carte, ←/→ puis Entrée pour choisir une cible, E pour finir le tour, Échap pour fermer.</p>
     </div>
     <div class="overlay-actions"><button class="btn primary" data-act="${isIntro ? "closeIntro" : "closeOverlay"}">${isIntro ? "Jouer" : "Fermer"}</button></div>`);
 }
@@ -3499,9 +3499,19 @@ function onKey(e){
     }
     return;
   }
+  if (currentScreen === "dungeon" && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown")){
+    const nodes = [...document.querySelectorAll("#roomOptions [data-act='enterNode']")];
+    if (nodes.length){
+      e.preventDefault();
+      const cur = nodes.indexOf(document.activeElement);
+      const dir = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : -1;
+      const next = cur < 0 ? 0 : (cur + dir + nodes.length) % nodes.length;
+      nodes[next].focus();
+      return;
+    }
+  }
   if (currentScreen === "combat" && combat && !combat.over){
-    if (combat.pending !== null){
-      const living = combat.enemies.map((en, i) => ({ en, i })).filter(x => x.en.hp > 0);
+    if (combat.pending !== null){      const living = combat.enemies.map((en, i) => ({ en, i })).filter(x => x.en.hp > 0);
       if (living.length){
         if (e.key === "ArrowLeft" || e.key === "ArrowRight"){
           e.preventDefault();

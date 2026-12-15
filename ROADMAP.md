@@ -1,6 +1,6 @@
 # BASTION — Feuille de route 2026
 
-État : **v10.0.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
+État : **v10.1.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
 Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 15 reliques, 12 événements, ids, meta, manifest, icônes, payload ~833 Ko.
 
 ## 0. Livré en v10 « Collection & infini » (Lot 2 + Lot 3 + une partie du Lot 5)

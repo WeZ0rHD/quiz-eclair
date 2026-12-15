@@ -42,5 +42,6 @@ V10-5,Produit,Pas de stats par heros,Corrigé+Testé,Moyenne,"meta.heroStats + r
 V10-6,Jeu,Pas d'arene de test,Corrigé+Testé,Moyenne,"run.sandbox + combatVictory/Defeat + startSandbox","Impossible de tester un deck","Combat sans recompense/historique, heros restaure",V10-1
 V10-7,Accessibilite,Ciblage uniquement a la souris,Corrigé+Testé,Moyenne,"onKey ArrowLeft/Right + Enter + targetIdx","Clavier incomplet","Ciblage clavier visible et annulable",V9-6
 V10-8,Audio,Aucune musique,Corrigé+Testé,Moyenne,"SFX musicStart/stop + toggleMusic","Ambiance absente","Pad WebAudio optionnel, coupe onglet masque",V9-8
+V10-9,Accessibilite,Carte non navigable au clavier,Corrigé+Testé,Legere,"onKey fleches + data-act=enterNode focalises","Clavier incomplet","Navigation circulaire des noeuds disponibles",V10-7
 
 
