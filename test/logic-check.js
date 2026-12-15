@@ -24,7 +24,7 @@ if (/TODO|FIXME|XXX|HACK/.test(html)) fail("leftover TODO/FIXME marker");
 const pure = js.replace(/\ninit\(\);\s*$/, "");
 let D = {};
 try {
-  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT, HISTORY_MAX, VICTORY_FLOOR, ASCENSION, SEED_ALPHABET, CARD_UNLOCKS, BLESSINGS, BOON_COST };")();
+  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, HEROES, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT, HISTORY_MAX, VICTORY_FLOOR, ASCENSION, SEED_ALPHABET, CARD_UNLOCKS, BLESSINGS, BOON_COST };")();
 } catch (e) { fail("pure eval: " + e.message); }
 
 // 3b) release invariants: seeded runs, ascension curve, run history
@@ -110,12 +110,21 @@ if (D.ENEMIES) {
     if (!(e.hp > 0) || !(e.atk > 0)) fail("enemy bad stats: " + id);
     if (!Array.isArray(e.pattern) || !e.pattern.length) fail("enemy without pattern: " + id);
     for (const p of e.pattern || []) if (!intents.has(p)) fail("enemy bad intent " + p + ": " + id);
+    for (const p of (e.phase && e.phase.pattern) || []) if (!intents.has(p)) fail("enemy bad phase intent " + p + ": " + id);
   }
   if (!Object.values(D.ENEMIES).some(e => e.boss)) fail("no boss enemy");
   if (!Object.values(D.ENEMIES).some(e => e.elite)) fail("no elite enemy");
 }
 
-// 6) buildings: costs strictly increase, effects are displayable
+// 6) heroes: every starter deck references a real card
+if (D.CARDS) {
+  for (const [id, h] of Object.entries(D.HEROES || {})) {
+    if (!h.deck || !Object.keys(h.deck).length) fail("hero without deck: " + id);
+    for (const card of Object.keys(h.deck || {})) if (!D.CARDS[card]) fail("hero " + id + " references unknown card " + card);
+  }
+}
+
+// 7) buildings: costs strictly increase, effects are displayable
 if (D.BUILDINGS) {
   if (Object.keys(D.BUILDINGS).length < 4) fail("too few buildings");
   for (const [key, b] of Object.entries(D.BUILDINGS)) {
@@ -134,6 +143,20 @@ if (D.ROOMS) for (const t of ["combat", "elite", "treasure", "shop", "campfire",
   if (!D.ROOMS[t]) fail("missing room type: " + t);
 }
 if (D.EVENTS && D.EVENTS.length < 3) fail("too few events");
+if (D.EVENTS) {
+  const EFFECT_KEYS = new Set(["heal", "maxHp", "hp", "gold", "consumePotion", "potion", "relic", "card", "gamble", "transform", "upgrade"]);
+  for (const [idx, ev] of D.EVENTS.entries()) {
+    if (!ev.title || !Array.isArray(ev.steps) || !ev.steps.length) { fail("bad event: " + idx); continue; }
+    for (const step of ev.steps) {
+      if (!Array.isArray(step.choices) || !step.choices.length) fail("event without choices: " + ev.title);
+      for (const ch of step.choices || []) {
+        if (!ch.label) fail("event choice without label: " + ev.title);
+        for (const k of Object.keys(ch.effect || {})) if (!EFFECT_KEYS.has(k)) fail("event bad effect " + k + ": " + ev.title);
+        if (ch.next !== undefined && !(Number.isInteger(ch.next) && ch.next >= 0 && ch.next < ev.steps.length)) fail("event bad next: " + ev.title);
+      }
+    }
+  }
+}
 
 // 8) every id referenced statically with $("#id") exists in the HTML
 // (overlay ids are created at runtime by the export/import dialogs)
