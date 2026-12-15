@@ -46,6 +46,7 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 - **Réglages** : réduire les animations, texte large, contraste élevé, son, musique, vibrations.
 - **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Qualité adaptative (pixel ratio réduit si le framerate chute), pause onglet masqué. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
 - **Codex** : cartes (verrouillées incluses), reliques, potions, ennemis, événements et succès consultables.
+- **Mods JSON (cartes)** : import/export local d'un pack `{ "cards": { ... } }`, validation stricte (types, coûts, effets, noms sans HTML), ajout au codex, aux récompenses et aux boutiques ; les cartes de base ne peuvent pas être écrasées.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
 - Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
 - **Ascension 0 à 10** : PV et ATQ ennemis, or de départ, potions et soin après boss évoluent par rang ; le rang est figé au début de la run.

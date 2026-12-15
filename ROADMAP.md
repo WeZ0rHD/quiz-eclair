@@ -1,7 +1,7 @@
 # BASTION — Feuille de route 2026
 
-État : **v10.1.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
-Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 15 reliques, 12 événements, ids, meta, manifest, icônes, payload ~833 Ko.
+État : **v10.2.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
+Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 15 reliques, 12 événements, ids, meta, manifest, icônes, payload ~841 Ko.
 
 ## 0. Livré en v10 « Collection & infini » (Lot 2 + Lot 3 + une partie du Lot 5)
 
@@ -21,7 +21,7 @@ Reste ouvert et assumé : i18n EN, mods JSON, hit-stop réel, plafond fps explic
 
 ### Forces
 - Identité unique : deckbuilder de donjon + tower defense de siège + bastion oisif. Aucun concurrent connu ne combine les trois.
-- 100 % hors-ligne, PWA installable, sans backend, ~833 Ko avec la 3D.
+- 100 % hors-ligne, PWA installable, sans backend, ~841 Ko avec la 3D.
 - Architecture data-driven testable (logique pure + smoke DOM versionné), sauvegarde versionnée avec migration, couche 3D isolée avec repli propre.
 - Boucle de méta-progression qui relie les trois couches : le siège et l'oisif alimentent les expéditions.
 
@@ -60,7 +60,7 @@ Légende effort : S = quelques heures, M = une session, L = refonte.
 - **Mode infini après victoire** avec score et graine partageable. ✅ v10.
 - **Sablier / turbo** sur le siège : speed-up pour les joueurs oisifs.
 - **Compendium vivant** : chaque carte/ennemi croisé est révélé ; ce qui est verrouillé motive. ✅ v10 (codex verrouillé + conditions).
-- **Support de mods JSON** : cartes/ennemis/événements comme données, chargés depuis un fichier local.
+- **Support de mods JSON** : cartes/ennemis/événements comme données, chargés depuis un fichier local. ✅ v10.2 (cartes locales, validation stricte) ; ennemis/événements encore à faire.
 - **Tableau de bord local de stats** (privé) : taux de victoire par héros, étage, carte choisie → équilibrage factuel. ✅ v10 (héros/étage).
 - **Mode arène / sandbox** : tester un deck contre des mannequins. ✅ v10.
 - **Musique procédurale** discrète (Tone.js ou motifs WebAudio), avec coupure. ✅ v10 (optionnelle).
@@ -84,7 +84,7 @@ Légende effort : S = quelques heures, M = une session, L = refonte.
 - **Lot 2 — « Ça donne envie de rejouer »** : rares d'archétype (✅ 16 en v10), 10 cartes / 10 ennemis / 5 reliques / 5 événements (✅ v10), consumables du marchand (✅ v9), déblocages + collection (✅ v10).
 - **Lot 3 — « Ça tient sur la durée »** : ascension 10 rangs (✅ v9), historique (✅ v9), mode infini (✅ v10), équilibrage par simulation (tableau de bord ✅ v10, simulation automatisée à faire).
 - **Lot 4 — « Ça se joue partout »** : accessibilité (✅ partiel v10), i18n EN (à faire), perf mobile (✅ v10), musique (✅ v10).
-- **Lot 5 — « Ça vit »** : mods JSON (à faire), sandbox (✅ v10), tableau de bord local (✅ v10), bénédictions du bastion (✅ v10).
+- **Lot 5 — « Ça vit »** : mods JSON (✅ cartes v10.2), sandbox (✅ v10), tableau de bord local (✅ v10), bénédictions du bastion (✅ v10).
 
 ## 7. Anti-roadmap (à ne pas faire sans preuve)
 

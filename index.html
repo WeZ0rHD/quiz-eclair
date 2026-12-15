@@ -564,6 +564,8 @@ body.reduce-motion .fx-stage{display:none}
 // ============================================================
 const SAVE_KEY = "bastion_save_v1";
 const SAVE_VERSION = 2;
+const MOD_KEY = "bastion_mods_v1";
+const MOD_CARD_LIMIT = 50;
 const STAGES = 7;          // map rows per floor, the last row is the boss
 const MAP_ROWS = 7;
 const MAP_COLS = 4;
@@ -707,6 +709,132 @@ function boonChoices(seed){
     if (!picked.includes(id)) picked.push(id);
   }
   return picked;
+}
+
+// ---------------- CUSTOM CARDS (local JSON pack) ----------------
+// Optional, local-only content. Validation is intentionally strict: a pack can
+// add cards but never overwrite built-ins or inject markup into the UI.
+let customCardIds = [];
+const MOD_ALLOWED = new Set(["name", "emoji", "type", "cost", "rarity", "dmg", "block", "draw", "hits", "energy", "heal", "selfDmg", "aoe", "target", "exhaust", "apply", "buff", "up"]);
+const MOD_UP_ALLOWED = new Set(["dmg", "block", "draw", "hits", "energy", "heal", "selfDmg", "aoe", "target", "exhaust", "apply", "buff"]);
+function modStatusMapOk(map){
+  if (!map || typeof map !== "object" || Array.isArray(map)) return false;
+  return Object.entries(map).every(([k, v]) => typeof v === "number" && v > 0 && v <= 20 && (STATUS_NAMES[k] || BUFF_NAMES[k]));
+}
+function modCardError(id, c){
+  const bad = msg => id + " : " + msg;
+  if (!/^[a-z][a-z0-9_]{2,23}$/.test(id)) return bad("identifiant invalide (a-z, 0-9, _)");
+  if (!c || typeof c !== "object" || Array.isArray(c)) return bad("objet carte attendu");
+  if (typeof c.name !== "string" || !c.name.trim() || c.name.length > 40 || /[<>&"`]/.test(c.name)) return bad("nom invalide");
+  if (typeof c.emoji !== "string" || !c.emoji || c.emoji.length > 12 || /[<>&"`]/.test(c.emoji)) return bad("emoji invalide");
+  if (!["attack", "skill", "power"].includes(c.type)) return bad("type invalide");
+  if (!Number.isInteger(c.cost) || c.cost < 0 || c.cost > 4) return bad("coût invalide");
+  if (!["common", "uncommon", "rare"].includes(c.rarity)) return bad("rareté invalide");
+  for (const k of Object.keys(c)) if (!MOD_ALLOWED.has(k)) return bad("champ inconnu " + k);
+  const num = (k, min, max, integer) => {
+    if (c[k] === undefined) return true;
+    if (integer && !Number.isInteger(c[k])) return false;
+    return Number.isFinite(c[k]) && c[k] >= min && c[k] <= max;
+  };
+  for (const [k, min, max, integer] of [["dmg",1,50,true],["block",1,50,true],["draw",1,4,true],["hits",1,5,true],["energy",1,3,true],["heal",1,30,true],["selfDmg",1,20,true]]) {
+    if (!num(k, min, max, integer)) return bad("valeur invalide " + k);
+  }
+  for (const k of ["aoe", "target", "exhaust"]) if (c[k] !== undefined && typeof c[k] !== "boolean") return bad("booléen attendu " + k);
+  if (c.dmg && !c.aoe && !c.target) return bad("dégâts directs sans target");
+  if (!c.dmg && !c.block && !c.draw && !c.energy && !c.heal && !c.selfDmg && !c.apply && !c.buff) return bad("aucun effet");
+  if (c.apply !== undefined && !modStatusMapOk(c.apply)) return bad("statut apply invalide");
+  if (c.buff !== undefined && !modStatusMapOk(c.buff)) return bad("statut buff invalide");
+  if (c.up !== undefined){
+    if (!c.up || typeof c.up !== "object" || Array.isArray(c.up) || !Object.keys(c.up).length) return bad("upgrade invalide");
+    for (const k of Object.keys(c.up)) if (!MOD_UP_ALLOWED.has(k)) return bad("upgrade champ inconnu " + k);
+    if (c.up.dmg !== undefined && (!Number.isInteger(c.up.dmg) || c.up.dmg < 1 || c.up.dmg > 50)) return bad("upgrade dmg invalide");
+    for (const [k, min, max, integer] of [["block",1,50,true],["draw",1,4,true],["hits",1,5,true],["energy",1,3,true],["heal",1,30,true],["selfDmg",1,20,true]]) {
+      const v = c.up[k];
+      if (v !== undefined && ((integer && !Number.isInteger(v)) || !Number.isFinite(v) || v < min || v > max)) return bad("upgrade " + k + " invalide");
+    }
+    for (const k of ["aoe", "target", "exhaust"]) if (c.up[k] !== undefined && typeof c.up[k] !== "boolean") return bad("upgrade booléen attendu " + k);
+    if (c.up.apply !== undefined && !modStatusMapOk(c.up.apply)) return bad("upgrade apply invalide");
+    if (c.up.buff !== undefined && !modStatusMapOk(c.up.buff)) return bad("upgrade buff invalide");
+  }
+  return null;
+}
+function applyCustomCards(pack, save){
+  if (!pack || typeof pack !== "object" || !pack.cards || typeof pack.cards !== "object" || Array.isArray(pack.cards)) throw new Error("format { cards: { ... } } attendu");
+  const entries = Object.entries(pack.cards);
+  if (!entries.length) throw new Error("aucune carte");
+  if (entries.length > MOD_CARD_LIMIT) throw new Error("maximum " + MOD_CARD_LIMIT + " cartes");
+  const added = {};
+  for (const [id, c] of entries){
+    if (CARDS[id] && !customCardIds.includes(id)) throw new Error(id + " existe déjà");
+    const err = modCardError(id, c);
+    if (err) throw new Error(err);
+    added[id] = JSON.parse(JSON.stringify(c));
+  }
+  for (const id of customCardIds) delete CARDS[id];
+  Object.assign(CARDS, added);
+  customCardIds = Object.keys(added);
+  if (save){
+    try { localStorage.setItem(MOD_KEY, JSON.stringify({ v:1, cards:added })); } catch (e) {}
+  }
+  return customCardIds.slice();
+}
+function clearCustomCards(){
+  for (const id of customCardIds) delete CARDS[id];
+  customCardIds = [];
+  try { localStorage.removeItem(MOD_KEY); } catch (e) {}
+}
+function loadCustomCards(){
+  try {
+    const raw = localStorage.getItem(MOD_KEY);
+    if (!raw) return;
+    applyCustomCards(JSON.parse(raw), false);
+  } catch (e) {
+    customCardIds = [];
+    try { localStorage.removeItem(MOD_KEY); } catch (err) {}
+  }
+}
+function openMods(){
+  if (run){ toast("Termine ou abandonne l'expédition avant de modifier les mods"); return; }
+  let pretty = "{\n  \"cards\": {\n    \"my_orb\": { \"name\": \"Orbe\", \"emoji\": \"🔮\", \"type\": \"attack\", \"cost\": 1, \"dmg\": 6, \"target\": true, \"rarity\": \"common\", \"up\": { \"dmg\": 9 } }\n  }\n}";
+  try {
+    const raw = localStorage.getItem(MOD_KEY);
+    if (raw) pretty = JSON.stringify(JSON.parse(raw), null, 2);
+  } catch (e) {}
+  openOverlay(`<h2>🧩 Cartes personnalisées</h2>
+    <p class="muted">Colle un pack JSON. Les cartes sont ajoutées au codex, aux récompenses et aux boutiques, uniquement sur cet appareil. Les cartes de base ne peuvent pas être écrasées.</p>
+    <textarea id="modsBox" class="save-box" spellcheck="false"></textarea>
+    <div class="overlay-actions" style="flex-wrap:wrap">
+      <button class="btn primary" data-act="importMods">Charger</button>
+      <button class="btn" data-act="copyMods">Copier</button>
+      <button class="btn" data-act="clearMods">Effacer</button>
+      <button class="btn" data-act="closeOverlay">Fermer</button>
+    </div>`);
+  const box = $("#modsBox");
+  if (box) box.value = pretty;
+}
+function importMods(){
+  const box = $("#modsBox");
+  if (!box) return;
+  let pack = null;
+  try { pack = JSON.parse(box.value); } catch (e) { toast("JSON invalide"); return; }
+  try {
+    const ids = applyCustomCards(pack, true);
+    closeOverlay();
+    renderBastion();
+    toast(ids.length + " carte(s) personnalisée(s) chargée(s)");
+  } catch (e) {
+    toast("Pack invalide : " + e.message);
+  }
+}
+function clearMods(){
+  clearCustomCards();
+  closeOverlay();
+  renderBastion();
+  toast("Cartes personnalisées retirées");
+}
+function copyMods(){
+  const box = $("#modsBox");
+  if (box) copyText(box.value);
 }
 
 // ---------------- ENEMY DATA ----------------
@@ -1364,6 +1492,7 @@ function renderSettings(){
       <button class="btn small" data-act="toggleMotion">${st.reduceMotion ? "🎞️ Réactiver les animations" : "🧘 Réduire les animations"}</button>
       <button class="btn small" data-act="toggleTextSize">${st.largeText ? "🔡 Texte normal" : "🔠 Texte large"}</button>
       <button class="btn small" data-act="toggleContrast">${st.highContrast ? "🎨 Contraste normal" : "🌗 Contraste élevé"}</button>
+      <button class="btn small" data-act="openMods">🧩 Mods</button>
       <button class="btn small" data-act="exportSave">💾 Exporter</button>
       <button class="btn small" data-act="importSave">📥 Importer</button>
       <button class="btn small" data-act="resetSave">🗑️ Réinitialiser</button>
@@ -3465,6 +3594,7 @@ const ACTIONS = {
   toggleSound, openHelp: () => openHelp(false), closeIntro,
   toggleMusic,
   exportSave, copySave, importSave, restoreSave, reloadApp,
+  openMods, importMods, clearMods, copyMods,
   copyRunSummary, copyRunLink, copyHistoryLink, openHistory,
   closeOverlay
 };
@@ -3567,6 +3697,7 @@ function idleTick(){
 }
 
 function init(){
+  loadCustomCards();
   S = loadSave();
   run = S.run || null;
   combat = S.combat || null;

@@ -351,6 +351,21 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom4.window.eval("run.seed") === "LINK42", "deep link run uses the shared seed");
   dom4.window.close();
 
+  // M. local custom cards: strict validation, pool integration, clear
+  const dom5 = makeDom("https://wez0rhd.github.io/quiz-eclair/", JSON.stringify({ v: 2, meta: { seenIntro: true }, run: null, combat: null, screen: "bastion" }));
+  await sleep(60);
+  const w5 = dom5.window;
+  const modIds = w5.eval("applyCustomCards({ cards: { mod_orb: { name:'Orbe', emoji:'🔮', type:'attack', cost:1, dmg:6, target:true, rarity:'common', up:{ dmg:9 } } } }, false)");
+  assert(modIds.length === 1 && w5.eval("CARDS.mod_orb.name") === "Orbe", "custom card loaded");
+  assert(w5.eval("pickRewardCards(100).includes('mod_orb')"), "custom card enters the reward pool");
+  w5.eval("openMods();");
+  assert(!!w5.document.getElementById("modsBox"), "mods editor opens");
+  w5.document.querySelector("[data-act='closeOverlay']").click();
+  assert(w5.eval("(() => { try { applyCustomCards({ cards: { bad_card: { name:'<b>x</b>', emoji:'💥', type:'attack', cost:1, dmg:6, target:true, rarity:'common' } } }, false); return false; } catch (e) { return true; } })()"), "custom card markup rejected");
+  w5.eval("clearCustomCards();");
+  assert(w5.eval("!CARDS.mod_orb"), "custom cards cleared");
+  dom5.window.close();
+
   const realErrors = errors.filter(e => !/Not implemented/.test(e));
   assert(realErrors.length === 0, "no JS errors: " + realErrors.join(" | "));
   console.log("SMOKE BASTION V10 OK");

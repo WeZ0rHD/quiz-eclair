@@ -50,7 +50,7 @@ for (const fn of ["startRun", "openHeroSelect", "genMap", "makeEnemies", "pickRe
 }
 if (!/run\.rngState/.test(js)) fail("run rng state is not persisted");
 if (!/function nextRand\(\)[\s\S]{0,400}run\.rngState/.test(js)) fail("nextRand does not advance run.rngState");
-for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard", "startEndless", "pickBlessing", "heroStats", "cardUnlocked", "boonChoices", "startSandbox", "musicStart"]) {
+for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard", "startEndless", "pickBlessing", "heroStats", "cardUnlocked", "boonChoices", "startSandbox", "musicStart", "applyCustomCards", "openMods"]) {
   if (!js.includes(needle)) fail("missing v10 feature marker: " + needle);
 }
 if (Object.keys(D.CARDS || {}).length < 40) fail("card pool below v10 target");
@@ -160,7 +160,7 @@ if (D.EVENTS) {
 
 // 8) every id referenced statically with $("#id") exists in the HTML
 // (overlay ids are created at runtime by the export/import dialogs)
-const DYNAMIC_IDS = new Set(["saveBox", "importBox", "seedInput"]);
+const DYNAMIC_IDS = new Set(["saveBox", "importBox", "seedInput", "modsBox"]);
 const ids = [...js.matchAll(/\$\("#([\w-]+)"\)/g)].map(x => x[1]);
 const htmlIds = new Set([...html.matchAll(/id="([\w-]+)"/g)].map(x => x[1]));
 const missing = [...new Set(ids)].filter(id => !htmlIds.has(id) && !DYNAMIC_IDS.has(id));
@@ -199,7 +199,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v10-1"/.test(sw)) fail("service worker cache not bumped to v10.1");
+if (!/const CACHE = "quiz-eclair-v10-2"/.test(sw)) fail("service worker cache not bumped to v10.2");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

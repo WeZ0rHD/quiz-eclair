@@ -43,5 +43,6 @@ V10-6,Jeu,Pas d'arene de test,Corrigé+Testé,Moyenne,"run.sandbox + combatVicto
 V10-7,Accessibilite,Ciblage uniquement a la souris,Corrigé+Testé,Moyenne,"onKey ArrowLeft/Right + Enter + targetIdx","Clavier incomplet","Ciblage clavier visible et annulable",V9-6
 V10-8,Audio,Aucune musique,Corrigé+Testé,Moyenne,"SFX musicStart/stop + toggleMusic","Ambiance absente","Pad WebAudio optionnel, coupe onglet masque",V9-8
 V10-9,Accessibilite,Carte non navigable au clavier,Corrigé+Testé,Legere,"onKey fleches + data-act=enterNode focalises","Clavier incomplet","Navigation circulaire des noeuds disponibles",V10-7
+V10-10,Mods,Aucun support de contenu local,Corrigé+Testé,Profonde,"MOD_KEY + applyCustomCards + openMods/importMods/clearMods","Extensibilite nulle","Pack JSON de cartes valide, local only, pools/codex integres",V10-1
 
 

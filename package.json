@@ -1,6 +1,6 @@
 {
   "name": "quiz-eclair",
-  "version": "10.1.0",
+  "version": "10.2.0",
   "private": true,
   "description": "BASTION — roguelike de cartes 3D, donjon ramifié, défense du bastion et empire oisif (PWA, hors-ligne, zéro dépendance hors Three.js vendorisé).",
   "scripts": {
