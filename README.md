@@ -27,17 +27,24 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 
 ## Détails
 
-- ~30 cartes, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 11 succès.
+- **34 cartes**, 16 ennemis, 10 reliques, 6 potions, 7 événements à choix, 11 succès.
 - **Une expédition a une fin** : conquérir les 3 paliers déclenche la Victoire, débloque l'Ascension suivante et une prime de cristaux.
+- **Graines reproductibles** : chaque expédition a une graine (affichée, copiable, éditable). Une même graine rejoue le même donjon, le même butin et les mêmes tirages ; l'état du PRNG est sauvegardé au milieu d'un combat.
+- **Défi du jour** : une graine UTC commune à tous, équipement normalisé et sans ascension, avec résultat partageable.
+- **Partage** : lien `#r=GRAINE`, résumé de run copiable (héros, étage, monstres, ascension, graine).
+- **Historique** : les 8 dernières expéditions, avec graine rejouable et lien copiable.
+- **Marchand de services** : acheter une carte, une potion, purger, **améliorer**, **transformer** ou **dupliquer** une carte.
+- **Dégâts lisibles** : décomposition base + Force + Faiblesse/Vulnérabilité, ligne de calcul en combat, nombres flottants et impacts.
 - **Son procédural (WebAudio)** et vibrations, désactivables dans les réglages. Aucun fichier audio.
 - **Export / import de sauvegarde** depuis les réglages (texte JSON), en plus de la sauvegarde locale automatique.
 - **Onboarding** au premier lancement + aide accessible via ❔ dans l'en-tête.
 - **Mise à jour PWA** : une barre propose de recharger quand une nouvelle version est disponible ; indicateur hors-ligne dans l'en-tête.
-- **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
+- **Réglages d'affichage** : réduire les animations, texte large, contraste élevé, son, vibrations.
+- **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Qualité adaptative (pixel ratio réduit si le framerate chute), pause onglet masqué. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
 - **Codex** : cartes, reliques, potions, ennemis et succès consultables.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
 - Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
-- Ascension : la difficulté maximale atteinte augmente avec les paliers conquis (ennemis plus résistants).
+- **Ascension 0 à 10** : PV et ATQ ennemis, or de départ, potions et soin après boss évoluent par rang ; le rang est figé au début de la run.
 - Clavier desktop : `1`-`9` jouent les cartes, `E` finit le tour, `Échap` ferme/suspend.
 - Tout reste sur l'appareil, aucune donnée envoyée.
 
@@ -58,10 +65,10 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 npm test
 ```
 
-Zéro dépendance : syntaxe du jeu, de la couche 3D, du service worker et du générateur d'icônes ; intégrité des données de jeu ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
+Zéro dépendance : syntaxe du jeu, de la couche 3D, du service worker et du générateur d'icônes ; intégrité des données de jeu ; table d'ascension et constantes de run ; ids du DOM ; meta sociales ; dimensions réelles des PNG vs manifest ; budget de payload.
 
 ```
 npm i jsdom --no-save && npm run smoke
 ```
 
-Parcours complet en simulateur DOM : héros, carte, combat, boutique, événement, phase de boss, reprise après rechargement, siège, migration de sauvegarde.
+Parcours complet en simulateur DOM : héros, graine explicite, carte, combat, potions, boutique et services, événement, phase de boss, reprise après rechargement, siège, export/import, victoire, historique, défi du jour, lien `#r=GRAINE` et migration de sauvegarde.

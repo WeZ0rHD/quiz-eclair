@@ -1,4 +1,37 @@
-# Checkpoint audit — Quiz Éclair v8.0.0 (2026-12-14, BASTION « Boucle complète »)
+# Checkpoint audit — Quiz Éclair v9.0.0 (2026-12-15, BASTION « Prod ready »)
+
+## V9 (retour : « continue et termine tous intégralement prod ready »)
+
+- **Graines déterministes** : PRNG mulberry32 dont l'état (`run.rngState`) est
+  sauvegardé ; carte, ennemis, butin, boutiques, événements et tirages de combat
+  passent par `nextRand`/`randIntR`/`pickR`/`shuffle(..., nextRand)`. Une même
+  graine rejoue exactement la même expédition, y compris après rechargement.
+- **Défi du jour** : graine UTC (`DAAAAMMJJ`), équipement normalisé (forge et
+  ascension ignorées), partage et historique marqués.
+- **Partage** : lien `#r=GRAINE` qui ouvre directement le choix du héros, résumé
+  de run copiable (héros, étage, kills, ascension, graine, URL), bouton sur les
+  écrans de victoire/défaite.
+- **Historique** : 8 dernières expéditions dans `meta.history`, panneau + overlay,
+  graine rejouable (y compris en défi du jour) et lien copiable.
+- **Ascension réelle 0–10** : table cumulative (PV/ATQ ennemis, or de départ,
+  potions, soin après boss), rang figé dans la run ; 11 entrées testées.
+- **Marchand** : services améliorer / transformer / dupliquer en plus de purge,
+  cartes et potions ; une utilisation par service et par marchand.
+- **Lisibilité et game feel** : `calcDmgInfo` (base, Force, Faiblesse,
+  Vulnérabilité), ligne de calcul, nombres flottants DOM en repli 2D, secousses,
+  flashs, sons ; `prefers-reduced-motion` respecté.
+- **Contenu** : 6 rares d'archétype (Peste, Forteresse, Berserk, Faucheuse,
+  Orage, Quitte ou double), soit 34 cartes.
+- **Affichage** : texte large et contraste élevé persistés ; `applyDisplaySettings`
+  centralisé ; la 3D peut démarrer après coup si on réactive les animations.
+- **Perf 3D** : qualité adaptative (pixel ratio 2 → 1 si < 38 fps), pause onglet
+  masqué, rendu toujours optionnel.
+- **Robustesse** : normalisation des anciennes sauvegardes (seed/history/settings),
+  `SAVE_VERSION` conservé à 2 pour ne pas casser les sauvegardes existantes.
+- **Tests** : logic-check vérifie la table d'ascension, les constantes, les
+  marqueurs de la v9 et la syntaxe ; smoke étendu (graine UI, RNG rejouable,
+  services, réglages, historique, résumé, ascension, défi du jour, deep link).
+  Vérifié : `npm test` (34 cartes, 16 ennemis, payload ~810 Ko) et smoke OK.
 
 ## V8 (retour : « continue tout, il manque plein de choses »)
 
@@ -67,7 +100,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v8.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v9.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

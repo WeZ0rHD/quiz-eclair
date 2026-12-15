@@ -24,8 +24,35 @@ if (/TODO|FIXME|XXX|HACK/.test(html)) fail("leftover TODO/FIXME marker");
 const pure = js.replace(/\ninit\(\);\s*$/, "");
 let D = {};
 try {
-  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT };")();
+  D = new Function(pure + "\nreturn { CARDS, ENEMIES, BUILDINGS, RELICS, POTIONS, ROOMS, EVENTS, STATUS_NAMES, BUFF_NAMES, RARITY_WEIGHT, RARITY_PRICE, STAGES, HAND_LIMIT, HISTORY_MAX, VICTORY_FLOOR, ASCENSION, SEED_ALPHABET };")();
 } catch (e) { fail("pure eval: " + e.message); }
+
+// 3b) release invariants: seeded runs, ascension curve, run history
+if (D.HISTORY_MAX !== 8) fail("history max should be 8");
+if (D.VICTORY_FLOOR !== 3) fail("victory floor should be 3");
+if (D.SEED_ALPHABET !== "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") fail("seed alphabet changed");
+if (!Array.isArray(D.ASCENSION) || D.ASCENSION.length !== 11) fail("ascension table must have 11 ranks (0..10)");
+if (D.ASCENSION) {
+  const names = new Set();
+  for (let i = 0; i < D.ASCENSION.length; i++) {
+    const a = D.ASCENSION[i];
+    if (!a || typeof a.name !== "string" || !a.name) fail("ascension rank without name: " + i);
+    if (names.has(a.name)) fail("duplicate ascension name: " + a.name);
+    names.add(a.name);
+    if (i > 0) {
+      const p = D.ASCENSION[i - 1];
+      if (a.hp < p.hp || a.atk < p.atk || a.gold < p.gold) fail("ascension not monotonic at rank " + i);
+    }
+  }
+}
+for (const fn of ["startRun", "openHeroSelect", "genMap", "makeEnemies", "pickRewardCards", "makeRoomData", "shopServiceList", "recordHistory", "renderHistory", "applyDisplaySettings", "nextRand"]) {
+  if (!new RegExp("function " + fn + "\\b").test(js)) fail("missing function: " + fn);
+}
+if (!/run\.rngState/.test(js)) fail("run rng state is not persisted");
+if (!/function nextRand\(\)[\s\S]{0,400}run\.rngState/.test(js)) fail("nextRand does not advance run.rngState");
+for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard"]) {
+  if (!js.includes(needle)) fail("missing v9 feature marker: " + needle);
+}
 
 // 4) cards
 if (D.CARDS) {
@@ -89,7 +116,7 @@ if (D.EVENTS && D.EVENTS.length < 3) fail("too few events");
 
 // 8) every id referenced statically with $("#id") exists in the HTML
 // (overlay ids are created at runtime by the export/import dialogs)
-const DYNAMIC_IDS = new Set(["saveBox", "importBox"]);
+const DYNAMIC_IDS = new Set(["saveBox", "importBox", "seedInput"]);
 const ids = [...js.matchAll(/\$\("#([\w-]+)"\)/g)].map(x => x[1]);
 const htmlIds = new Set([...html.matchAll(/id="([\w-]+)"/g)].map(x => x[1]));
 const missing = [...new Set(ids)].filter(id => !htmlIds.has(id) && !DYNAMIC_IDS.has(id));
@@ -128,7 +155,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v8"/.test(sw)) fail("service worker cache not bumped to v8");
+if (!/const CACHE = "quiz-eclair-v9"/.test(sw)) fail("service worker cache not bumped to v9");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

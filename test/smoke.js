@@ -57,6 +57,13 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   $("[data-act='toggleSound']").click();
   assert(ev("S.meta.settings.sound") === !soundBefore, "sound toggled");
   $("[data-act='toggleSound']").click();
+  $("[data-act='toggleTextSize']").click();
+  assert(doc.body.classList.contains("text-large"), "large text applied");
+  $("[data-act='toggleContrast']").click();
+  assert(doc.body.classList.contains("high-contrast"), "high contrast applied");
+  $("[data-act='toggleTextSize']").click();
+  $("[data-act='toggleContrast']").click();
+  assert(!doc.body.classList.contains("text-large") && !doc.body.classList.contains("high-contrast"), "display settings revert");
 
   // B. buy a building
   ev("S.meta.crystals = 5000; renderBastion();");
@@ -72,13 +79,19 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(ev("S.meta.shards") === shardsBefore + 3, "prestige grants shards");
   assert(ev("lv('mine')") === 1, "prestige resets buildings");
 
-  // C. hero select -> shade run
+  // C. hero select -> shade run (with an explicit seed)
   $("[data-act='newRun']").click();
   assert(!doc.getElementById("overlay").hidden, "hero select overlay");
   assert($$("[data-act='startRun']").length === 3, "3 heroes offered");
+  const seedInput = doc.getElementById("seedInput");
+  assert(!!seedInput, "seed input offered");
+  seedInput.value = "SMOKE1";
   doc.querySelector("[data-act='startRun'][data-key='shade']").click();
   assert(active("scr-dungeon"), "dungeon after hero pick");
   assert(ev("run.hero") === "shade", "shade selected");
+  assert(ev("run.seed") === "SMOKE1", "seed applied");
+  assert(ev("typeof run.rngState") === "number", "run rng state stored");
+  assert(ev("(() => { const rs = run.rngState; const a = [nextRand(), nextRand(), nextRand()]; run.rngState = rs; const b = [nextRand(), nextRand(), nextRand()]; return JSON.stringify(a) === JSON.stringify(b); })()"), "seeded rng replayable");
   assert(ev("run.map.rows.length") === 7 && ev("run.map.rows[0].length") === 4, "7x4 map");
   assert($$("[data-act='enterNode']").length === 4, "4 entry nodes available");
 
@@ -121,6 +134,13 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   const shopDeck = ev("run.deck.length");
   $("[data-act='shopBuyCard']:not([disabled])").click();
   assert(ev("run.deck.length") === shopDeck + 1, "shop card bought");
+  const goldBeforeService = ev("run.gold");
+  $("[data-act='shopServiceList'][data-kind='upgrade']").click();
+  assert(overlayText().includes("Améliorer une carte"), "shop service list");
+  $("[data-act='shopServiceCard']").click();
+  assert(ev("run.gold") === goldBeforeService - 60, "shop upgrade paid");
+  assert(ev("run.room.data.services.upgrade.used") === true, "shop service consumed");
+  assert(ev("run.deck.some(c => c.up)"), "shop service upgraded a card");
   $("[data-act='roomLeave']").click();
 
   // F. event: fountain, drink
@@ -209,11 +229,37 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
 
   // K. victory path: floor 3 boss reward completes the expedition
   const ascBefore = dom2.window.eval("S.meta.ascension");
-  dom2.window.eval("startRun('blade'); run.floor = 3; run.reward = { boss:true, cards:['rush'], relic:null, gold:0, crystals:0 }; finishReward();");
+  dom2.window.eval("startRun('blade');");
+  const victorySeed = dom2.window.eval("run.seed");
+  dom2.window.eval("run.floor = 3; run.reward = { boss:true, cards:['rush'], relic:null, gold:0, crystals:0 }; finishReward();");
   assert(doc2.getElementById("overlayCard").textContent.includes("Victoire"), "victory overlay");
   assert(dom2.window.eval("S.meta.stats.runsWon") === 1, "run counted as won");
   assert(dom2.window.eval("S.meta.ascension") === Math.min(10, ascBefore + 1), "ascension unlocked by victory");
   assert(dom2.window.eval("run") === null, "run closed after victory");
+  assert(dom2.window.eval("S.meta.history.length >= 1"), "run archived in history");
+  assert(dom2.window.eval("S.meta.history[0].won === true"), "history records the win");
+  assert(dom2.window.eval("S.meta.history[0].seed") === victorySeed, "history keeps the seed");
+  assert(dom2.window.eval("runSummaryText(S.meta.history[0]).includes('Graine')"), "share summary includes the seed");
+  dom2.window.eval("openHistory();");
+  assert(doc2.querySelectorAll(".history-row").length >= 1, "history overlay lists runs");
+  doc2.querySelector("[data-act='closeOverlay']").click();
+
+  // K2. ascension really changes the run, daily runs ignore it
+  dom2.window.eval("S.meta.ascension = 5; startRun('blade', { seed:'ASC5' });");
+  assert(dom2.window.eval("run.ascension") === 5, "run captures ascension");
+  assert(dom2.window.eval("run.gold") === 55, "ascension grants bonus gold");
+  assert(dom2.window.eval("run.potions.length") === 0, "ascension removes starting potion");
+  const ascHp = dom2.window.eval("(() => { const st = run.rngState; const hp = makeEnemies('normal', 1)[0].maxHp; run.rngState = st; run.ascension = 0; const base = makeEnemies('normal', 1)[0].maxHp; return [hp, base]; })()");
+  assert(ascHp[0] > ascHp[1], "ascension raises enemy hp");
+  dom2.window.eval("run = null; combat = null;");
+  dom2.window.eval("startRun('blade', { seed: dailySeed(), daily: true });");
+  assert(dom2.window.eval("run.daily") === true, "daily run flagged");
+  assert(dom2.window.eval("run.ascension") === 0, "daily run ignores ascension");
+  assert(dom2.window.eval("run.maxHp === HEROES[run.hero].hp"), "daily run normalizes the loadout");
+  assert(dom2.window.eval("dailySeed() === dailySeed()"), "daily seed is stable");
+  dom2.window.eval("endRun('Test du défi du jour');");
+  assert(dom2.window.eval("S.meta.history[0].daily === true"), "daily run archived");
+  doc2.querySelector("[data-act='closeOverlay']").click();
   dom2.window.close();
 
   // J. v1 save migration: meta kept, incompatible run dropped
@@ -232,10 +278,23 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom3.window.eval("S.meta.crystals") === 123, "migration keeps crystals");
   assert(dom3.window.eval("S.meta.buildings.mine") === 3, "migration keeps buildings");
   assert(dom3.window.eval("run") === null, "incompatible v1 run dropped");
+  assert(dom3.window.eval("Array.isArray(S.meta.history) && S.meta.history.length === 0"), "migration initializes history");
   assert(doc3.getElementById("scr-bastion").classList.contains("active"), "migrated save opens bastion");
   dom3.window.close();
 
+  // L. deep link: #r=SEED opens the hero picker with the shared seed
+  const deepSave = JSON.stringify({ v: 2, meta: { seenIntro: true, crystals: 5 }, run: null, combat: null, screen: "bastion" });
+  const dom4 = makeDom("https://wez0rhd.github.io/quiz-eclair/#r=LINK42", deepSave);
+  await sleep(60);
+  const doc4 = dom4.window.document;
+  assert(!doc4.getElementById("overlay").hidden, "deep link opens overlay");
+  assert(doc4.getElementById("overlayCard").textContent.includes("Donjon partagé"), "deep link banner");
+  assert(doc4.getElementById("seedInput").value === "LINK42", "deep link seed preloaded");
+  doc4.querySelector("[data-act='startRun'][data-key='blade']").click();
+  assert(dom4.window.eval("run.seed") === "LINK42", "deep link run uses the shared seed");
+  dom4.window.close();
+
   const realErrors = errors.filter(e => !/Not implemented/.test(e));
   assert(realErrors.length === 0, "no JS errors: " + realErrors.join(" | "));
-  console.log("SMOKE BASTION V6 OK");
+  console.log("SMOKE BASTION V9 OK");
 })().catch(e => { console.error("SMOKE FAIL:", e.message); process.exit(1); });

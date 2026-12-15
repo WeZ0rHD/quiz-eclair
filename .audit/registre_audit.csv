@@ -26,5 +26,13 @@ V7-1,Design,Aucune 3D ni animation dans le produit,Corrigé+Testé,Profonde,"ind
 V7-2,Jeu,Carte 3D non interactive,Corrigé+Testé,Moyenne,"raycaster sur les noeuds disponibles",3D decorative seulement,Clic sur joyau -> enterNode,
 V7-3,Produit,Pas de consultation du contenu,Corrigé,Moyenne,"openCodex par onglets",Contenu invisible,Codex complet,
 V7-4,Qualite,Tests d'integration perdus au redemarrage,Corrigé,Moyenne,"test/smoke.js versionne",Risque de perte,Test d'integration dans le depot,
+V9-1,Jeu,Parties non reproductibles et pas de defi quotidien,Corrigé+Testé,Profonde,"run.seed + run.rngState sauvegarde; nextRand/randIntR/pickR; #r=GRAINE","Roguelike sans rejouabilite sociale","PRNG graine, deeplink, resume copiable, defi UTC normalise",V6-1
+V9-2,Jeu,Ascension purement multiplicative,Corrigé+Testé,Profonde,"ASCENSION 0..10 (hp/atk/gold/potions/heal) + ascMod(run)","Courbe de maitrise trop courte","10 rangs cumulatifs et rang fige par run",V6-5
+V9-3,Jeu,Marchand limite a l'achat et a la purge,Corrigé+Testé,Moyenne,"shopServices + shopServiceList/Card","Deckbuilding trop passif","Services ameliorer/transformer/dupliquer",V6-3
+V9-4,UX,Calculs de degats illisibles,Corrigé+Testé,Moyenne,"calcDmgInfo + #calcLine + floats DOM","Synergies invisibles","Decomposition base/Force/Faiblesse/Vulnerabilite et retours visuels",V7-1
+V9-5,Produit,Pas d'historique ni de partage de run,Corrigé+Testé,Profonde,"meta.history + renderHistory/openHistory + runSummaryText","Pas de boucle personnelle","8 runs archivees, graine rejouable, resume copiable",V9-1
+V9-6,Accessibilite,Taille de texte et contraste non reglables,Corrigé+Testé,Moyenne,"settings.largeText/highContrast + applyDisplaySettings","Confort insuffisant","Classes body text-large/high-contrast persistees + tests",A7
+V9-7,Qualite,Contenu limite apres plusieurs runs,Partiel,Moyenne,"CARDS 34 (6 rares d'archetype)","Volume encore faible face au genre","Ajout de 6 rares; extension et collection au Lot 2",V6-3
+V9-8,Qualite,3D couteuse sur mobile,Corrigé+Testé,Moyenne,"pixelCap + watchdog fps + pause onglet","Batterie et framerate","Qualite adaptative 2->1 sans descendre sous 1x",V7-1
 
 
