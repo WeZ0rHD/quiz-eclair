@@ -8,12 +8,13 @@ const js = html.match(/<script id="game">([\s\S]*?)<\/script>/)[1];
 const fxJs = html.match(/<script id="fx">([\s\S]*?)<\/script>/)[1];
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const tools = fs.readFileSync(path.join(root, "tools", "make-icons.js"), "utf8");
+const simulate = fs.readFileSync(path.join(root, "tools", "simulate.js"), "utf8");
 
 let problems = 0;
 const fail = (msg) => { console.log("FAIL:", msg); problems++; };
 
 // 1) syntax of the game, the 3D layer, the service worker and the icon generator
-for (const [name, src] of [["index.html script", js], ["3D layer", fxJs], ["sw.js", sw], ["tools/make-icons.js", tools]]) {
+for (const [name, src] of [["index.html script", js], ["3D layer", fxJs], ["sw.js", sw], ["tools/make-icons.js", tools], ["tools/simulate.js", simulate]]) {
   try { new Function(src); } catch (e) { fail(name + " syntax: " + e.message); }
 }
 
@@ -199,7 +200,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v11"/.test(sw)) fail("service worker cache not bumped to v11");
+if (!/const CACHE = "quiz-eclair-v11-1"/.test(sw)) fail("service worker cache not bumped to v11.1");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

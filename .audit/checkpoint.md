@@ -1,4 +1,16 @@
-# Checkpoint audit — Quiz Éclair v11.0.0 (2026-12-15, BASTION « Finition totale »)
+# Checkpoint audit — Quiz Éclair v11.1.0 (2026-12-15, BASTION « Outillage d'équilibrage »)
+
+## V11.1
+
+- **Simulation d'équilibrage** (`tools/simulate.js`, `npm run balance`) : rejoue
+  des expéditions seedées de bout en bout dans jsdom avec une politique de
+  référence, et rapporte victoires, taux, étage moyen et kills par héros et par
+  ascension. Arguments : runs par case et ascension maximale.
+- Baseline mesurée (ascension 0, 6 runs/héros) : 0/18 victoires, étage moyen
+  1,0–1,8. Le bot est simple (il ne commerce pas, choisit la première
+  récompense) : c'est un plancher de comparaison, pas une mesure humaine.
+- Aucun réglage de balance n'a été appliqué à l'aveugle : on mesure d'abord.
+- `npm test` vérifie aussi la syntaxe de l'outil.
 
 ## V11 (retour : « fait absolument tout intégralement... jusqu'à complétion totale finale »)
 
@@ -156,7 +168,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v11.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v11.1.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

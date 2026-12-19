@@ -51,5 +51,6 @@ V11-3,Game feel,Impacts sans hit-stop,Corrigé+Testé,Legere,"hitStop + .hitstop
 V11-4,Jeu,Reliques purement passives,Corrigé+Testé,Moyenne,"viper/hammer/cloak/rune dans resolveCard/applyRelic","Pas de recompense de theme","4 reliques d'archetype actives",V10-1
 V11-5,Perf,Boucle 3D qui tourne a vide onglet masque ou animations reduites,Corrigé+Testé,Moyenne,"shouldRun/wake + visibilitychange + fpsCap","Batterie gaspillee","rAF arrete puis relance a la demande",V9-8
 V11-6,Donnees,Sauvegarde avec contenu disparu = crash possible,Corrigé+Testé,Profonde,"normalizeSave: purge deck/relics/potions/combat/room/reward","Perte de run ou exception","Purge defensive + reparation + combat invalide abandonne",V11-1
+V11-7,Qualite,Pas de mesure objective de la difficulte,Corrigé+Testé,Moyenne,"tools/simulate.js + npm run balance","Equilibrage a l'aveugle","Rapport de victoires/etage/kills par heros et ascension",V10-5
 
 

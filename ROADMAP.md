@@ -1,9 +1,15 @@
 # BASTION — Feuille de route 2026
 
-État : **v11.0.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
+État : **v11.1.0** (tag git), en ligne sur https://wez0rhd.github.io/quiz-eclair/
 Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 19 reliques, 12 événements, ids, meta, manifest, icônes, payload ~855 Ko.
 
-## 0. Livré en v11 « Finition totale » (derniers écarts fermés)
+## 0. Livré en v11.1 « Outillage d'équilibrage »
+
+- `tools/simulate.js` (`npm run balance`) : rejoue des expéditions seedées de bout en bout dans jsdom avec une politique de référence et rapporte victoires, étage moyen et kills par héros/ascension. Mesure d'abord, réglage ensuite.
+- Baseline actuelle (politique simple, ascension 0, 6 runs par héros) : 0/18 victoires, étage moyen 1,0 à 1,8. Le bot est volontairement basique ; ces chiffres servent de point de comparaison, pas de verdict sur un joueur humain.
+- `npm test` vérifie aussi la syntaxe de l'outil de simulation.
+
+## 0bis. Livré en v11 « Finition totale » (derniers écarts fermés)
 
 - Mods JSON complets : cartes, ennemis et événements locaux, validation stricte, intégration aux pools, codex et combats.
 - Mode daltonien et plafond 30/60 fps ; les animations sont entièrement mises en pause quand l'onglet est masqué ou les animations réduites.

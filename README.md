@@ -78,4 +78,10 @@ Zéro dépendance : syntaxe du jeu, de la couche 3D, du service worker et du gé
 npm i jsdom --no-save && npm run smoke
 ```
 
-Parcours complet en simulateur DOM : héros, graine explicite, carte, combat, potions, boutique et services, événement, phase de boss, reprise après rechargement, siège, export/import, victoire, historique, défi du jour, lien `#r=GRAINE` et migration de sauvegarde.
+Parcours complet en simulateur DOM : héros, graine explicite, carte, combat, potions, boutique et services, événement, phase de boss, reprise après rechargement, siège, export/import, victoire, historique, défi du jour, lien `#r=GRAINE`, mods locaux, purge de sauvegarde obsolète, autoplay d'une expédition complète et migration de sauvegarde.
+
+```
+npm i jsdom --no-save && npm run balance
+```
+
+Rapport d'équilibrage : rejoue des expéditions seedées de bout en bout avec une politique de référence et affiche le taux de victoire, l'étage moyen et les kills par héros et par ascension. Arguments : nombre de runs par case, ascension maximale (`node tools/simulate.js 6 2`). Sert à mesurer avant de régler, pas à régler automatiquement.
