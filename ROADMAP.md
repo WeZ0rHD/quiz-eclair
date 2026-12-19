@@ -30,7 +30,7 @@ Base vérifiée : `npm test` → syntaxe, 44 cartes, 26 ennemis, 19 reliques, 12
 - Clavier complet en combat : `←`/`→` puis `Entrée` pour cibler, `Échap` pour annuler.
 - Nouvelles reliques actives (masque, serpent, pièce, sablier, boussole) et nouveaux boss/élites pour l'infini.
 
-Reste ouvert et assumé : i18n EN (aucune demande utilisateur, tout le produit est en français) et simulation d'équilibrage automatisée (nécessite un harnais jsdom hors dépendances). Ce ne sont pas des dettes bloquantes.
+Reste ouvert et assumé : i18n EN (décision produit validée par l'utilisateur le 2026-12-15 : produit francophone, pas de traduction) et simulation d'équilibrage automatisée (livrée en v11.1 : `npm run balance`).
 
 ## 1. Diagnostic
 
