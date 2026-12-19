@@ -45,5 +45,11 @@ V10-8,Audio,Aucune musique,Corrigé+Testé,Moyenne,"SFX musicStart/stop + toggle
 V10-9,Accessibilite,Carte non navigable au clavier,Corrigé+Testé,Legere,"onKey fleches + data-act=enterNode focalises","Clavier incomplet","Navigation circulaire des noeuds disponibles",V10-7
 V10-10,Mods,Aucun support de contenu local,Corrigé+Testé,Profonde,"MOD_KEY + applyCustomCards + openMods/importMods/clearMods","Extensibilite nulle","Pack JSON de cartes valide, local only, pools/codex integres",V10-1
 V10-11,Robustesse,Pool de recompenses vide possible si toutes les rares sont verrouillees,Corrigé+Testé,Legere,"makeRoomData + fx.card fallback","Crash potentiel sur tres vieille sauvegarde ou pack restrictif","Fallback strike/+20 or et garde sur le pool",V10-2
+V11-1,Mods,Mods limites aux cartes,Corrigé+Testé,Profonde,"modEnemyError/modEventError + applyCustomCards atomique","Extension incomplete","Cartes, ennemis et evenements locaux valides et integres",V10-10
+V11-2,Accessibilite,Pas de mode daltonien ni de plafond fps,Corrigé+Testé,Moyenne,"toggleColorblind/toggleFps + classes body + boucle FX",Confort insuffisant,"Palette bleu/orange et 30/60 fps persistes",V10-9
+V11-3,Game feel,Impacts sans hit-stop,Corrigé+Testé,Legere,"hitStop + .hitstop CSS","Coups moins lisibles","Gel bref des animations + flash sur degats",V10-8
+V11-4,Jeu,Reliques purement passives,Corrigé+Testé,Moyenne,"viper/hammer/cloak/rune dans resolveCard/applyRelic","Pas de recompense de theme","4 reliques d'archetype actives",V10-1
+V11-5,Perf,Boucle 3D qui tourne a vide onglet masque ou animations reduites,Corrigé+Testé,Moyenne,"shouldRun/wake + visibilitychange + fpsCap","Batterie gaspillee","rAF arrete puis relance a la demande",V9-8
+V11-6,Donnees,Sauvegarde avec contenu disparu = crash possible,Corrigé+Testé,Profonde,"normalizeSave: purge deck/relics/potions/combat/room/reward","Perte de run ou exception","Purge defensive + reparation + combat invalide abandonne",V11-1
 
 

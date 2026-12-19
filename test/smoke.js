@@ -69,9 +69,16 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(doc.body.classList.contains("text-large"), "large text applied");
   $("[data-act='toggleContrast']").click();
   assert(doc.body.classList.contains("high-contrast"), "high contrast applied");
+  $("[data-act='toggleColorblind']").click();
+  assert(doc.body.classList.contains("colorblind"), "colorblind applied");
+  $("[data-act='toggleFps']").click();
+  assert(ev("S.meta.settings.fpsCap") === 30, "fps cap set to 30");
+  $("[data-act='toggleFps']").click();
+  assert(ev("S.meta.settings.fpsCap") === 60, "fps cap restored to 60");
   $("[data-act='toggleTextSize']").click();
   $("[data-act='toggleContrast']").click();
-  assert(!doc.body.classList.contains("text-large") && !doc.body.classList.contains("high-contrast"), "display settings revert");
+  $("[data-act='toggleColorblind']").click();
+  assert(!doc.body.classList.contains("text-large") && !doc.body.classList.contains("high-contrast") && !doc.body.classList.contains("colorblind"), "display settings revert");
 
   // B. buy a building
   ev("S.meta.crystals = 5000; renderBastion();");
@@ -136,6 +143,21 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   doc.querySelector(".potion").click();
   assert(ev("combat.hero.hp") === 25, "potion healed 20");
   assert(ev("run.potions.length") === potionsBefore - 1, "potion consumed");
+
+  // D3. archetype relics and impact feedback
+  ev("run.relics = []; applyRelic('rune');");
+  assert(ev("run.deck.filter(c => c.up).length") >= 2, "rune upgrades two cards");
+  ev("run.relics = ['hammer', 'viper', 'cloak']; combat.enemies[0].block = 0; combat.enemies[0].hp = 500; combat.enemies[0].maxHp = 500;");
+  ev("combat.hand = [{ id:'heavy', up:false }]; combat.hero.energy = 9; playCard(0); targetEnemy(0);");
+  assert(ev("combat.enemies[0].hp") === 480, "hammer adds +2 per hit: hp=" + ev("combat.enemies[0].hp"));
+  ev("combat.hand = [{ id:'venom', up:false }]; combat.hero.energy = 9; playCard(0); targetEnemy(0);");
+  assert(ev("combat.enemies[0].statuses.poison") === 7, "viper adds poison");
+  const blockBefore = ev("combat.hero.block");
+  ev("combat.hand = [{ id:'guard', up:false }]; combat.hero.energy = 9; playCard(0);");
+  assert(ev("combat.hero.block") === blockBefore + 6, "cloak adds block");
+  ev("damageEnemy(combat.enemies[0], 5);");
+  assert(doc.getElementById("scr-combat").classList.contains("hitstop"), "impact freeze applied");
+  ev("combat.enemies[0].hp = combat.enemies[0].maxHp = 1;");
 
   ev("combat.enemies.forEach(e => { e.hp = 1; }); combat.hero.hp = combat.hero.maxHp; renderCombat();");
   let guard = 0;
@@ -319,6 +341,27 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom2.window.eval("S.meta.history.length") === historyBeforeSandbox, "sandbox adds no history");
   dom2.window.close();
 
+  // N. stale content ids are pruned from a saved run instead of crashing it
+  const staleDom = makeDom("https://wez0rhd.github.io/quiz-eclair/", JSON.stringify({ v: 2, meta: { seenIntro: true }, run: null, combat: null, screen: "bastion" }));
+  await sleep(60);
+  staleDom.window.eval("startRun('blade', { seed:'STALE' });");
+  const stale = JSON.parse(staleDom.window.localStorage.getItem(SAVE_KEY));
+  stale.run.deck.push({ id: "removed_mod_card", up: false });
+  stale.run.relics.push("removed_relic");
+  stale.run.potions.push("removed_potion");
+  stale.combat = { over:false, won:false, turn:1, kind:"normal", pending:null, lastCalc:"", heroId:"blade",
+    hero:{ hp:10, maxHp:60, block:0, energy:3, maxEnergy:3, statuses:{} },
+    enemies:[{ id:"removed_enemy", name:"X", emoji:"?", hp:5, maxHp:5, block:0, atk:1, baseBlock:0, pattern:["attack"], patternIdx:0, statuses:{}, intent:{ type:"attack", value:1 } }],
+    draw:[], hand:[], discard:[], exhaust:[] };
+  staleDom.window.localStorage.setItem(SAVE_KEY, JSON.stringify(stale));
+  staleDom.window.close();
+  const dom6 = makeDom("https://wez0rhd.github.io/quiz-eclair/", JSON.stringify(stale));
+  await sleep(60);
+  assert(dom6.window.eval("run.deck.every(c => CARDS[c.id])"), "stale card ids pruned");
+  assert(dom6.window.eval("!run.relics.includes('removed_relic') && !run.potions.includes('removed_potion')"), "stale relic and potion pruned");
+  assert(dom6.window.eval("combat") === null, "broken combat dropped");
+  dom6.window.close();
+
   // J. v1 save migration: meta kept, incompatible run dropped
   const v1Save = JSON.stringify({
     v: 1,
@@ -351,22 +394,30 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom4.window.eval("run.seed") === "LINK42", "deep link run uses the shared seed");
   dom4.window.close();
 
-  // M. local custom cards: strict validation, pool integration, clear
+  // M. local custom content: strict validation, pool integration, clear
   const dom5 = makeDom("https://wez0rhd.github.io/quiz-eclair/", JSON.stringify({ v: 2, meta: { seenIntro: true }, run: null, combat: null, screen: "bastion" }));
   await sleep(60);
   const w5 = dom5.window;
-  const modIds = w5.eval("applyCustomCards({ cards: { mod_orb: { name:'Orbe', emoji:'🔮', type:'attack', cost:1, dmg:6, target:true, rarity:'common', up:{ dmg:9 } } } }, false)");
-  assert(modIds.length === 1 && w5.eval("CARDS.mod_orb.name") === "Orbe", "custom card loaded");
+  const modRes = w5.eval("applyCustomCards({ cards: { mod_orb: { name:'Orbe', emoji:'🔮', type:'attack', cost:1, dmg:6, target:true, rarity:'common', up:{ dmg:9 } } } }, false)");
+  assert(modRes.cards.length === 1 && w5.eval("CARDS.mod_orb.name") === "Orbe", "custom card loaded");
   assert(w5.eval("pickRewardCards(100).includes('mod_orb')"), "custom card enters the reward pool");
+  w5.eval("applyCustomCards({ enemies: { mod_slime: { name:'Gel', emoji:'🟩', hp:12, atk:3, pattern:['attack'] } }, events: [{ title:'Test', emoji:'🧪', steps:[{ text:'Rien.', choices:[{ label:'Partir' }] }] }] }, false)");
+  assert(w5.eval("ENEMIES.mod_slime.name") === "Gel", "custom enemy loaded");
+  assert(w5.eval("EVENTS[EVENTS.length - 1].title") === "Test", "custom event loaded");
+  assert(w5.eval("makeEnemies('normal', 1).every(e => ENEMIES[e.id])"), "custom enemy is combat-ready");
+  assert(w5.eval("(() => { const r = applyCustomCards({ enemies: { mod_slime: { name:'Gel', emoji:'🟩', hp:12, atk:3, pattern:['attack'] } } }, false); return r.enemies.includes('mod_slime'); })()"), "same pack can be re-imported");
   w5.eval("openMods();");
   assert(!!w5.document.getElementById("modsBox"), "mods editor opens");
   w5.document.querySelector("[data-act='closeOverlay']").click();
   assert(w5.eval("(() => { try { applyCustomCards({ cards: { bad_card: { name:'<b>x</b>', emoji:'💥', type:'attack', cost:1, dmg:6, target:true, rarity:'common' } } }, false); return false; } catch (e) { return true; } })()"), "custom card markup rejected");
+  assert(w5.eval("(() => { try { applyCustomCards({ enemies: { bad_enemy: { name:'X', emoji:'💥', hp:12, atk:3, pattern:['explode'] } } }, false); return false; } catch (e) { return true; } })()"), "custom enemy bad intent rejected");
+  assert(w5.eval("(() => { try { applyCustomCards({ events: [{ title:'X', steps:[{ text:'Y', choices:[{ label:'Z', effect:{ hack:true } }] }] }] }, false); return false; } catch (e) { return true; } })()"), "custom event bad effect rejected");
+  assert(w5.eval("ENEMIES.mod_slime !== undefined"), "a rejected pack changes nothing");
   w5.eval("clearCustomCards();");
-  assert(w5.eval("!CARDS.mod_orb"), "custom cards cleared");
+  assert(w5.eval("!CARDS.mod_orb && !ENEMIES.mod_slime"), "custom content cleared");
   dom5.window.close();
 
   const realErrors = errors.filter(e => !/Not implemented/.test(e));
   assert(realErrors.length === 0, "no JS errors: " + realErrors.join(" | "));
-  console.log("SMOKE BASTION V10 OK");
+  console.log("SMOKE BASTION V11 OK");
 })().catch(e => { console.error("SMOKE FAIL:", e.message); process.exit(1); });

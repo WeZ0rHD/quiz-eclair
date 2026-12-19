@@ -1,4 +1,24 @@
-# Checkpoint audit — Quiz Éclair v10.2.1 (2026-12-15, BASTION « Collection & infini »)
+# Checkpoint audit — Quiz Éclair v11.0.0 (2026-12-15, BASTION « Finition totale »)
+
+## V11 (retour : « fait absolument tout intégralement... jusqu'à complétion totale finale »)
+
+- **Mods JSON complets** : `{cards, enemies, events}` locaux, validation stricte
+  et atomique (rien n'est appliqué si un élément est invalide), intégration aux
+  pools de combat, au codex et aux salles ; ré-import du même pack supporté.
+- **Accessibilité** : mode daltonien (palette bleu/orange) et plafond 30/60 fps
+  dans les réglages, en plus de texte large et contraste.
+- **Game feel** : hit-stop bref sur les impacts (gel des animations CSS + flash).
+- **Reliques d'archétype** : Serpent de jade (+2 Poison), Marteau de guerre
+  (+2 dégâts à 2⚡+), Cape du renard (+1 blocage), Rune de forge (2 cartes
+  améliorées) → 19 reliques.
+- **Optimisation** : la boucle 3D ne tourne plus du tout quand l'onglet est
+  masqué ou les animations réduites, et respecte un plafond fps explicite.
+- **Robustesse des sauvegardes** : au chargement, les cartes/reliques/potions/
+  ennemis inconnus sont purgés (pack de mods retiré ailleurs), les récompenses
+  et salles incohérentes réparées, un combat invalide est abandonné sans perdre
+  l'expédition.
+- **Tests** : smoke vérifie mods complets et rejets, reliques d'archétype,
+  hit-stop, daltonien, plafond fps, purge de sauvegarde obsolète.
 
 ## V10 (retour : « reprend, continu termine et fait tous intégralement totalement prod ready »)
 
@@ -136,7 +156,7 @@
 ## État
 
 - Produit : jeu d'énigmes d'emojis PWA, en ligne sur https://wez0rhd.github.io/quiz-eclair/
-- Version : v10.2.1 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
+- Version : v11.0.0 (tag git), dépôt https://github.com/WeZ0rHD/quiz-eclair
 - Périmètre : usage interne, zéro backend, zéro donnée qui quitte l'appareil.
 
 ## Corrections de cette session (détail : registre_audit.csv)

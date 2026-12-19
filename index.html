@@ -334,6 +334,8 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.1e
 .juice-hit.heavy{animation:juiceHeavy .28s ease}
 @keyframes juice{0%,100%{transform:none}30%{transform:translateY(-2px) scale(1.02)}60%{transform:translateY(1px)}}
 @keyframes juiceHeavy{0%,100%{transform:none}20%{transform:translateX(-3px) rotate(-.4deg)}40%{transform:translateX(3px) rotate(.4deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+.hitstop .enemies *, .hitstop .hand *, .hitstop .fx-stage *{animation-play-state:paused !important}
+.hitstop::after{content:"";position:absolute;inset:0;background:#fff;opacity:.05;pointer-events:none;z-index:9}
 body.text-large{font-size:18px}
 body.text-large .muted,body.text-large .stat-row,body.text-large .overlay-card p,body.text-large .help-list p{font-size:15px}
 body.text-large .ch-sub,body.text-large .c-desc,body.text-large .ci-desc,body.text-large .hist-body small{font-size:13px}
@@ -347,6 +349,20 @@ body.high-contrast .panel,body.high-contrast .overlay-card{background:#100d0a}
 body.high-contrast .card{background:#fffdf5;color:#0a0806}
 body.high-contrast .c-desc{color:#241a10}
 body.high-contrast .btn,body.high-contrast .choice,body.high-contrast .room-opt{background:#1b1610;border-color:#c9ad80}
+/* colorblind mode: deuteranopia-safe blue/orange instead of red/green */
+body.colorblind{
+  --red:#2f5f9f;--red2:#4a7fd0;--green:#b07a2a;
+  --atk:#d08a2a;--skill:#2f6f9f;--power:#8a4fa0;
+}
+body.colorblind .hpbar i{background:linear-gradient(90deg,#2f5f9f,#7fb0e8)}
+body.colorblind .hpbar.enemy i{background:linear-gradient(90deg,#a06018,#e0a04b)}
+body.colorblind .chip2.good{border-color:#2f5f9f;color:#9ec7f0}
+body.colorblind .chip2.bad{border-color:#a06018;color:#ffc98a}
+body.colorblind .chip2.gold{border-color:#8a6f2a;color:#ffe08a}
+body.colorblind .enemy-intent.atk{color:#ffc98a;border-color:#a06018}
+body.colorblind .enemy-intent.def{color:#9ec7f0;border-color:#2f5f9f}
+body.colorblind .dash-bar i{background:linear-gradient(90deg,#2f5f9f,#d9a544)}
+body.colorblind .core-bar i{background:linear-gradient(90deg,#2f5f9f,#e0b04b)}
 
 /* ---------- 3D layer ---------- */
 .fx-stage{
@@ -711,10 +727,14 @@ function boonChoices(seed){
   return picked;
 }
 
-// ---------------- CUSTOM CARDS (local JSON pack) ----------------
+// ---------------- CUSTOM CONTENT (local JSON pack) ----------------
 // Optional, local-only content. Validation is intentionally strict: a pack can
-// add cards but never overwrite built-ins or inject markup into the UI.
+// add cards, enemies and events but never overwrite built-ins or inject markup.
 let customCardIds = [];
+let customEnemyIds = [];
+let customEventRefs = [];
+const MOD_INTENTS = new Set(["attack", "block", "buff", "debuff", "poison", "weaken"]);
+const EVENT_EFFECT_KEYS = new Set(["heal", "maxHp", "hp", "gold", "consumePotion", "potion", "relic", "card", "gamble", "transform", "upgrade"]);
 const MOD_ALLOWED = new Set(["name", "emoji", "type", "cost", "rarity", "dmg", "block", "draw", "hits", "energy", "heal", "selfDmg", "aoe", "target", "exhaust", "apply", "buff", "up"]);
 const MOD_UP_ALLOWED = new Set(["dmg", "block", "draw", "hits", "energy", "heal", "selfDmg", "aoe", "target", "exhaust", "apply", "buff"]);
 function modStatusMapOk(map){
@@ -758,29 +778,124 @@ function modCardError(id, c){
   }
   return null;
 }
+function modTextOk(value, max){
+  return typeof value === "string" && value.trim().length > 0 && value.length <= max && !/[<>&"`]/.test(value);
+}
+function modEnemyError(id, e){
+  const bad = msg => id + " : " + msg;
+  if (!/^[a-z][a-z0-9_]{2,23}$/.test(id)) return bad("identifiant invalide (a-z, 0-9, _)");
+  if (!e || typeof e !== "object" || Array.isArray(e)) return bad("objet ennemi attendu");
+  if (!modTextOk(e.name, 40)) return bad("nom invalide");
+  if (!modTextOk(e.emoji, 12)) return bad("emoji invalide");
+  if (!Number.isInteger(e.hp) || e.hp < 5 || e.hp > 200) return bad("PV invalides (5-200)");
+  if (!Number.isInteger(e.atk) || e.atk < 1 || e.atk > 30) return bad("ATQ invalide (1-30)");
+  if (e.block !== undefined && (!Number.isInteger(e.block) || e.block < 0 || e.block > 20)) return bad("blocage invalide");
+  if (!Array.isArray(e.pattern) || !e.pattern.length || e.pattern.length > 6) return bad("pattern invalide");
+  for (const p of e.pattern) if (!MOD_INTENTS.has(p)) return bad("intention inconnue " + p);
+  for (const k of ["boss", "elite"]) if (e[k] !== undefined && typeof e[k] !== "boolean") return bad(k + " booléen attendu");
+  if (e.boss && e.elite) return bad("boss ou élite, pas les deux");
+  for (const k of Object.keys(e)) if (!["name", "emoji", "hp", "atk", "block", "pattern", "boss", "elite", "phase"].includes(k)) return bad("champ inconnu " + k);
+  if (e.phase !== undefined){
+    const ph = e.phase;
+    if (!ph || typeof ph !== "object" || Array.isArray(ph)) return bad("phase invalide");
+    if (!(typeof ph.at === "number" && ph.at > 0.2 && ph.at < 0.9)) return bad("phase.at invalide");
+    if (!Array.isArray(ph.pattern) || !ph.pattern.length || ph.pattern.length > 6) return bad("phase.pattern invalide");
+    for (const p of ph.pattern) if (!MOD_INTENTS.has(p)) return bad("intention de phase inconnue " + p);
+    if (ph.strength !== undefined && (!Number.isInteger(ph.strength) || ph.strength < 0 || ph.strength > 10)) return bad("phase.strength invalide");
+    for (const k of Object.keys(ph)) if (!["at", "pattern", "strength"].includes(k)) return bad("phase champ inconnu " + k);
+  }
+  return null;
+}
+function modEventError(index, ev){
+  const bad = msg => "événement " + index + " : " + msg;
+  if (!ev || typeof ev !== "object" || Array.isArray(ev)) return bad("objet attendu");
+  if (!modTextOk(ev.title, 60)) return bad("titre invalide");
+  if (ev.emoji !== undefined && !modTextOk(ev.emoji, 12)) return bad("emoji invalide");
+  for (const k of Object.keys(ev)) if (!["title", "emoji", "steps"].includes(k)) return bad("champ inconnu " + k);
+  if (!Array.isArray(ev.steps) || !ev.steps.length || ev.steps.length > 5) return bad("steps invalides (1-5)");
+  for (const step of ev.steps){
+    if (!step || typeof step !== "object" || Array.isArray(step)) return bad("étape invalide");
+    if (!modTextOk(step.text, 280)) return bad("texte d'étape invalide");
+    for (const k of Object.keys(step)) if (!["text", "choices"].includes(k)) return bad("étape champ inconnu " + k);
+    if (!Array.isArray(step.choices) || !step.choices.length || step.choices.length > 4) return bad("choix invalides (1-4)");
+    for (const ch of step.choices){
+      if (!ch || typeof ch !== "object" || Array.isArray(ch)) return bad("choix invalide");
+      if (!modTextOk(ch.label, 60)) return bad("libellé de choix invalide");
+      if (ch.sub !== undefined && !modTextOk(ch.sub, 80)) return bad("sous-titre de choix invalide");
+      for (const k of Object.keys(ch)) if (!["label", "sub", "effect", "next"].includes(k)) return bad("choix champ inconnu " + k);
+      if (ch.effect !== undefined){
+        if (!ch.effect || typeof ch.effect !== "object" || Array.isArray(ch.effect)) return bad("effet invalide");
+        for (const [k, v] of Object.entries(ch.effect)){
+          if (!EVENT_EFFECT_KEYS.has(k)) return bad("effet inconnu " + k);
+          if (k === "consumePotion" || k === "potion" || k === "relic" || k === "card" || k === "transform" || k === "upgrade"){
+            if (v !== true) return bad("effet " + k + " doit valoir true");
+          } else if (!Number.isFinite(v) || Math.abs(v) > 100) return bad("valeur d'effet invalide " + k);
+        }
+      }
+      if (ch.next !== undefined && !(Number.isInteger(ch.next) && ch.next >= 0 && ch.next < ev.steps.length)) return bad("next invalide");
+    }
+  }
+  return null;
+}
 function applyCustomCards(pack, save){
-  if (!pack || typeof pack !== "object" || !pack.cards || typeof pack.cards !== "object" || Array.isArray(pack.cards)) throw new Error("format { cards: { ... } } attendu");
-  const entries = Object.entries(pack.cards);
-  if (!entries.length) throw new Error("aucune carte");
-  if (entries.length > MOD_CARD_LIMIT) throw new Error("maximum " + MOD_CARD_LIMIT + " cartes");
-  const added = {};
-  for (const [id, c] of entries){
+  if (!pack || typeof pack !== "object" || Array.isArray(pack)) throw new Error("pack JSON attendu");
+  const hasCards = pack.cards !== undefined;
+  const hasEnemies = pack.enemies !== undefined;
+  const hasEvents = pack.events !== undefined;
+  if (!hasCards && !hasEnemies && !hasEvents) throw new Error("pack vide : cards, enemies ou events attendu");
+  if (hasCards && (!pack.cards || typeof pack.cards !== "object" || Array.isArray(pack.cards))) throw new Error("cards doit être un objet");
+  if (hasEnemies && (!pack.enemies || typeof pack.enemies !== "object" || Array.isArray(pack.enemies))) throw new Error("enemies doit être un objet");
+  if (hasEvents && !Array.isArray(pack.events)) throw new Error("events doit être un tableau");
+  const cardEntries = hasCards ? Object.entries(pack.cards) : [];
+  const enemyEntries = hasEnemies ? Object.entries(pack.enemies) : [];
+  const eventEntries = hasEvents ? pack.events : [];
+  if (cardEntries.length > MOD_CARD_LIMIT) throw new Error("maximum " + MOD_CARD_LIMIT + " cartes");
+  if (enemyEntries.length > 20) throw new Error("maximum 20 ennemis");
+  if (eventEntries.length > 10) throw new Error("maximum 10 événements");
+  if (!cardEntries.length && !enemyEntries.length && !eventEntries.length) throw new Error("pack vide");
+  // Validate everything before touching the game data (all or nothing).
+  const addedCards = {};
+  for (const [id, c] of cardEntries){
     if (CARDS[id] && !customCardIds.includes(id)) throw new Error(id + " existe déjà");
     const err = modCardError(id, c);
     if (err) throw new Error(err);
-    added[id] = JSON.parse(JSON.stringify(c));
+    addedCards[id] = JSON.parse(JSON.stringify(c));
   }
+  const addedEnemies = {};
+  for (const [id, e] of enemyEntries){
+    if (ENEMIES[id] && !customEnemyIds.includes(id)) throw new Error(id + " existe déjà");
+    const err = modEnemyError(id, e);
+    if (err) throw new Error(err);
+    addedEnemies[id] = JSON.parse(JSON.stringify(e));
+  }
+  const addedEvents = [];
+  eventEntries.forEach((ev, idx) => {
+    const err = modEventError(idx, ev);
+    if (err) throw new Error(err);
+    addedEvents.push(JSON.parse(JSON.stringify(ev)));
+  });
+  // Apply: remove the previous pack, then install the new one.
   for (const id of customCardIds) delete CARDS[id];
-  Object.assign(CARDS, added);
-  customCardIds = Object.keys(added);
+  for (const id of customEnemyIds) delete ENEMIES[id];
+  for (const ev of customEventRefs){ const at = EVENTS.indexOf(ev); if (at >= 0) EVENTS.splice(at, 1); }
+  Object.assign(CARDS, addedCards);
+  Object.assign(ENEMIES, addedEnemies);
+  EVENTS.push(...addedEvents);
+  customCardIds = Object.keys(addedCards);
+  customEnemyIds = Object.keys(addedEnemies);
+  customEventRefs = addedEvents;
   if (save){
-    try { localStorage.setItem(MOD_KEY, JSON.stringify({ v:1, cards:added })); } catch (e) {}
+    try { localStorage.setItem(MOD_KEY, JSON.stringify({ v:1, cards:addedCards, enemies:addedEnemies, events:addedEvents })); } catch (e) {}
   }
-  return customCardIds.slice();
+  return { cards: customCardIds.slice(), enemies: customEnemyIds.slice(), events: customEventRefs.length };
 }
 function clearCustomCards(){
   for (const id of customCardIds) delete CARDS[id];
+  for (const id of customEnemyIds) delete ENEMIES[id];
+  for (const ev of customEventRefs){ const at = EVENTS.indexOf(ev); if (at >= 0) EVENTS.splice(at, 1); }
   customCardIds = [];
+  customEnemyIds = [];
+  customEventRefs = [];
   try { localStorage.removeItem(MOD_KEY); } catch (e) {}
 }
 function loadCustomCards(){
@@ -790,18 +905,29 @@ function loadCustomCards(){
     applyCustomCards(JSON.parse(raw), false);
   } catch (e) {
     customCardIds = [];
+    customEnemyIds = [];
+    customEventRefs = [];
     try { localStorage.removeItem(MOD_KEY); } catch (err) {}
   }
 }
 function openMods(){
   if (run){ toast("Termine ou abandonne l'expédition avant de modifier les mods"); return; }
-  let pretty = "{\n  \"cards\": {\n    \"my_orb\": { \"name\": \"Orbe\", \"emoji\": \"🔮\", \"type\": \"attack\", \"cost\": 1, \"dmg\": 6, \"target\": true, \"rarity\": \"common\", \"up\": { \"dmg\": 9 } }\n  }\n}";
+  let pretty = JSON.stringify({
+    cards: { my_orb: { name:"Orbe", emoji:"🔮", type:"attack", cost:1, dmg:6, target:true, rarity:"common", up:{ dmg:9 } } },
+    enemies: { my_wisp: { name:"Lueur", emoji:"🔵", hp:14, atk:4, pattern:["attack","debuff"] } },
+    events: [
+      { title:"La clairière", emoji:"🌳", steps:[{ text:"Un calme inattendu.", choices:[
+        { label:"Se reposer", sub:"Soigne 10 PV", effect:{ heal:10 } },
+        { label:"Repartir" }
+      ] }] }
+    ]
+  }, null, 2);
   try {
     const raw = localStorage.getItem(MOD_KEY);
     if (raw) pretty = JSON.stringify(JSON.parse(raw), null, 2);
   } catch (e) {}
-  openOverlay(`<h2>🧩 Cartes personnalisées</h2>
-    <p class="muted">Colle un pack JSON. Les cartes sont ajoutées au codex, aux récompenses et aux boutiques, uniquement sur cet appareil. Les cartes de base ne peuvent pas être écrasées.</p>
+  openOverlay(`<h2>🧩 Contenu personnalisé</h2>
+    <p class="muted">Colle un pack JSON (<b>cards</b>, <b>enemies</b>, <b>events</b>). Le contenu s'ajoute au codex, aux récompenses, aux combats et aux salles, uniquement sur cet appareil. Les éléments de base ne peuvent pas être écrasés.</p>
     <textarea id="modsBox" class="save-box" spellcheck="false"></textarea>
     <div class="overlay-actions" style="flex-wrap:wrap">
       <button class="btn primary" data-act="importMods">Charger</button>
@@ -818,10 +944,10 @@ function importMods(){
   let pack = null;
   try { pack = JSON.parse(box.value); } catch (e) { toast("JSON invalide"); return; }
   try {
-    const ids = applyCustomCards(pack, true);
+    const res = applyCustomCards(pack, true);
     closeOverlay();
     renderBastion();
-    toast(ids.length + " carte(s) personnalisée(s) chargée(s)");
+    toast(res.cards.length + " carte(s), " + res.enemies.length + " ennemi(s), " + res.events + " événement(s) chargés");
   } catch (e) {
     toast("Pack invalide : " + e.message);
   }
@@ -830,7 +956,7 @@ function clearMods(){
   clearCustomCards();
   closeOverlay();
   renderBastion();
-  toast("Cartes personnalisées retirées");
+  toast("Contenu personnalisé retiré");
 }
 function copyMods(){
   const box = $("#modsBox");
@@ -908,7 +1034,11 @@ const RELICS = {
   serpent:{ name:"Serpent enroulé", emoji:"🐍", desc:"Empoisonne 2 tous les ennemis au début du combat" },
   coin:   { name:"Pièce porte-bonheur", emoji:"🪙", desc:"+10 or après chaque combat" },
   hourglass:{ name:"Sablier brisé", emoji:"⏳", desc:"+1 énergie au premier tour" },
-  compass:{ name:"Boussole du pilleur", emoji:"🧭", desc:"+20 or dans chaque trésor" }
+  compass:{ name:"Boussole du pilleur", emoji:"🧭", desc:"+20 or dans chaque trésor" },
+  viper:  { name:"Serpent de jade", emoji:"🐍", desc:"+2 Poison quand tu empoisonnes" },
+  hammer: { name:"Marteau de guerre", emoji:"🔨", desc:"+2 dégâts sur les cartes à 2⚡ ou plus" },
+  cloak:  { name:"Cape du renard", emoji:"🦊", desc:"+1 blocage sur chaque compétence" },
+  rune:   { name:"Rune de forge", emoji:"🔯", desc:"Améliore 2 cartes à l'obtention" }
 };
 
 const POTIONS = {
@@ -1273,7 +1403,7 @@ function defaultSave(){
       achievements: [],
       history: [],
       seenIntro: false,
-      settings: { reduceMotion:false, sound:true, haptics:true, music:false, largeText:false, highContrast:false }
+      settings: { reduceMotion:false, sound:true, haptics:true, music:false, largeText:false, highContrast:false, colorblind:false, fpsCap:60 }
     },
     run: null,
     combat: null,
@@ -1356,6 +1486,34 @@ function normalizeSave(data){
     data.run.endless = !!data.run.endless;
     data.run.sandbox = !!data.run.sandbox;
     data.run.blessing = BLESSINGS[data.run.blessing] ? data.run.blessing : "";
+    // Content ids can disappear (custom pack cleared elsewhere, older data):
+    // drop unknown entries so a stale save can never crash a card lookup.
+    data.run.deck = (Array.isArray(data.run.deck) ? data.run.deck : []).filter(c => c && CARDS[c.id]);
+    data.run.relics = (Array.isArray(data.run.relics) ? data.run.relics : []).filter(id => RELICS[id]);
+    data.run.potions = (Array.isArray(data.run.potions) ? data.run.potions : []).filter(id => POTIONS[id]);
+    if (data.run.reward){
+      if (!Array.isArray(data.run.reward.cards)) data.run.reward.cards = [];
+      data.run.reward.cards = data.run.reward.cards.filter(id => CARDS[id]);
+      const r = data.run.reward;
+      if (!r.cards.length && !r.relic && !r.boss && !r.gold) data.run.reward = null;
+    }
+    const room = data.run.room;
+    if (room && room.data){
+      if (room.type === "event" && !EVENTS[room.data.id]) data.run.room = null;
+      if (room.type === "treasure" && !CARDS[room.data.card]) room.data.card = "strike";
+      if (room.type === "shop"){
+        if (Array.isArray(room.data.cards)) room.data.cards = room.data.cards.filter(it => it && CARDS[it.id]);
+        if (room.data.potion && !POTIONS[room.data.potion.id]) room.data.potion.id = "heal";
+      }
+    }
+    if (data.combat){
+      for (const k of ["draw", "hand", "discard", "exhaust"]){
+        if (Array.isArray(data.combat[k])) data.combat[k] = data.combat[k].filter(c => c && CARDS[c.id]);
+      }
+      const enemiesOk = Array.isArray(data.combat.enemies) && data.combat.enemies.length && data.combat.enemies.every(e => e && ENEMIES[e.id]);
+      if (!enemiesOk || !data.combat.hero || !(data.combat.hero.hp > 0)) data.combat = null;
+    }
+    if (!data.run.deck.length){ data.run = null; data.combat = null; data.screen = "bastion"; }
   }
   return data;
 }
@@ -1492,6 +1650,8 @@ function renderSettings(){
       <button class="btn small" data-act="toggleMotion">${st.reduceMotion ? "🎞️ Réactiver les animations" : "🧘 Réduire les animations"}</button>
       <button class="btn small" data-act="toggleTextSize">${st.largeText ? "🔡 Texte normal" : "🔠 Texte large"}</button>
       <button class="btn small" data-act="toggleContrast">${st.highContrast ? "🎨 Contraste normal" : "🌗 Contraste élevé"}</button>
+      <button class="btn small" data-act="toggleColorblind">${st.colorblind ? "👁️ Couleurs normales" : "👁️ Mode daltonien"}</button>
+      <button class="btn small" data-act="toggleFps">${st.fpsCap === 30 ? "🔋 30 fps (économie)" : "⚡ 60 fps"}</button>
       <button class="btn small" data-act="openMods">🧩 Mods</button>
       <button class="btn small" data-act="exportSave">💾 Exporter</button>
       <button class="btn small" data-act="importSave">📥 Importer</button>
@@ -1506,11 +1666,14 @@ function applyDisplaySettings(){
   document.body.classList.toggle("reduce-motion", !!st.reduceMotion);
   document.body.classList.toggle("text-large", !!st.largeText);
   document.body.classList.toggle("high-contrast", !!st.highContrast);
+  document.body.classList.toggle("colorblind", !!st.colorblind);
   if (!st.reduceMotion && !systemReducedMotion() && typeof FX !== "undefined" && !FX.ready && typeof FX.start === "function"){
     try {
       FX.start();
       if (FX.ready && typeof run !== "undefined" && run && currentScreen === "dungeon") renderDungeon();
     } catch (e) {}
+  } else if (typeof FX !== "undefined" && FX.ready && typeof FX.wake === "function"){
+    try { FX.wake(); } catch (e) {}
   }
 }
 function toggleTextSize(){
@@ -1524,6 +1687,18 @@ function toggleContrast(){
   applyDisplaySettings();
   persist();
   renderSettings();
+}
+function toggleColorblind(){
+  S.meta.settings.colorblind = !S.meta.settings.colorblind;
+  applyDisplaySettings();
+  persist();
+  renderSettings();
+}
+function toggleFps(){
+  S.meta.settings.fpsCap = S.meta.settings.fpsCap === 30 ? 60 : 30;
+  persist();
+  renderSettings();
+  toast(S.meta.settings.fpsCap === 30 ? "Mode 30 fps : économie de batterie" : "Mode 60 fps");
 }
 
 function toggleSound(){
@@ -2086,18 +2261,23 @@ function makeEnemies(kind, floor){
       statuses: {}, intent: null
     };
   };
+  const custom = customEnemyIds.filter(id => ENEMIES[id]);
+  const isBoss = id => !!(ENEMIES[id] && ENEMIES[id].boss);
+  const isElite = id => !!(ENEMIES[id] && ENEMIES[id].elite);
+  const normals = ["slime", "rat", "cultist", "wolf", "ghost", "bat", "spider", "goblin", "turtle", "golem", "wisp", "brute", "shade", "mimic", "hound"]
+    .concat(custom.filter(id => !isBoss(id) && !isElite(id)));
   if (kind === "boss"){
-    const pool = ["dragon", "kraken", "colossus", "hydra", "titan"];
+    const pool = ["dragon", "kraken", "colossus", "hydra", "titan"].concat(custom.filter(isBoss));
     const list = [mk(pool[(floor - 1) % pool.length])];
     if (floor >= 2) list.push(mk(pickR(["rat", "slime", "bat", "wisp", "hound"])));
     return list;
   }
   if (kind === "elite"){
-    return [mk(pickR(["chort", "lich", "minotaur", "warden", "witch", "berserker"])), mk(pickR(["rat", "slime", "bat", "wisp", "hound"]))];
+    const elites = ["chort", "lich", "minotaur", "warden", "witch", "berserker"].concat(custom.filter(isElite));
+    return [mk(pickR(elites)), mk(pickR(["rat", "slime", "bat", "wisp", "hound"]))];
   }
   const n = floor >= 2 ? 3 : 2;
-  const pool = ["slime", "rat", "cultist", "wolf", "ghost", "bat", "spider", "goblin", "turtle", "golem", "wisp", "brute", "shade", "mimic", "hound"];
-  return Array.from({ length: n }, () => mk(pickR(pool)));
+  return Array.from({ length: n }, () => mk(pickR(normals)));
 }
 
 function nextIntent(e){
@@ -2220,6 +2400,17 @@ function juiceHit(el, heavy){
   setTimeout(() => el.classList.remove("juice-hit", "heavy"), 280);
 }
 
+// Brief freeze on impact: pauses CSS animations and flashes the arena.
+let hitStopTimer = 0;
+function hitStop(ms){
+  if (reducedMotion()) return;
+  const scr = $("#scr-combat");
+  if (!scr) return;
+  scr.classList.add("hitstop");
+  clearTimeout(hitStopTimer);
+  hitStopTimer = setTimeout(() => scr.classList.remove("hitstop"), ms);
+}
+
 function damageEnemy(e, n){
   if (!e || e.hp <= 0) return;
   const before = e.hp;
@@ -2230,6 +2421,7 @@ function damageEnemy(e, n){
   fx("onEnemyHit", e, dealt);
   if (dealt > 0){
     sfx("hit");
+    hitStop(dealt >= 12 ? 90 : 55);
     const idx = combat ? combat.enemies.indexOf(e) : -1;
     const el = idx >= 0 ? document.querySelectorAll("#enemies .enemy")[idx] : null;
     juiceHit(el, dealt >= 12);
@@ -2267,6 +2459,7 @@ function damageHero(n, attacker){
   if (dealt > 0){
     sfx("hero");
     vibrate(30);
+    hitStop(80);
     const screen = $("#scr-combat");
     juiceHit(screen, true);
     floatOn($("#combatHero"), "-" + dealt, "hero");
@@ -2322,25 +2515,31 @@ function resolveCard(i, targetIdx){
   const hits = d.hits || 1;
   const apply = cardApply(inst);
   const target = combat.enemies[targetIdx];
+  const relicDmg = (!d.aoe && dmg && hasRelic("hammer") && d.cost >= 2) ? 2 : 0;
+  const effDmg = dmg ? dmg + relicDmg : 0;
+  const effApply = (apply && hasRelic("viper") && apply.poison)
+    ? Object.assign({}, apply, { poison: apply.poison + 2 })
+    : apply;
   let calcLine = "";
 
   if (dmg){
     const sample = d.aoe ? livingEnemies()[0] : (target && target.hp > 0 ? target : null);
     if (sample){
-      const info = calcDmgInfo(dmg, h, sample);
-      calcLine = info.text + (hits > 1 ? " ×" + hits + " coups (" + info.value + " chacun)" : " = " + info.value);
+      const info = calcDmgInfo(effDmg, h, sample);
+      calcLine = info.text + (relicDmg ? " (+" + relicDmg + " Marteau)" : "") +
+        (hits > 1 ? " ×" + hits + " coups (" + info.value + " chacun)" : " = " + info.value);
     }
     if (d.aoe){
-      livingEnemies().forEach(e => { for (let k = 0; k < hits; k++) damageEnemy(e, calcDmg(dmg, h, e)); });
+      livingEnemies().forEach(e => { for (let k = 0; k < hits; k++) damageEnemy(e, calcDmg(effDmg, h, e)); });
     } else if (target && target.hp > 0){
-      for (let k = 0; k < hits; k++) damageEnemy(target, calcDmg(dmg, h, target));
+      for (let k = 0; k < hits; k++) damageEnemy(target, calcDmg(effDmg, h, target));
     }
   }
   const block = cardVal(inst, "block");
-  if (block) h.block += block;
-  if (apply){
-    if (d.aoe) livingEnemies().forEach(e => applyStatus(e, apply));
-    else if (target) applyStatus(target, apply);
+  if (block) h.block += block + (hasRelic("cloak") ? 1 : 0);
+  if (effApply){
+    if (d.aoe) livingEnemies().forEach(e => applyStatus(e, effApply));
+    else if (target) applyStatus(target, effApply);
   }
   const buff = cardBuff(inst);
   if (buff) for (const k in buff) h.statuses[k] = (h.statuses[k] || 0) + buff[k];
@@ -2596,6 +2795,15 @@ function applyRelic(id){
   run.relics.push(id);
   if (id === "heart"){ run.maxHp += 15; run.hp += 15; }
   if (id === "bell") run.gold += 30;
+  if (id === "rune"){
+    const pool = run.deck.map((c, i) => ({ c, i })).filter(x => !x.c.up);
+    for (let k = 0; k < 2 && pool.length; k++){
+      const idx = Math.floor(nextRand() * pool.length);
+      pool[idx].c.up = true;
+      pool.splice(idx, 1);
+    }
+    toast("Rune de forge : 2 cartes améliorées");
+  }
 }
 
 function pickRewardCards(n){
@@ -3596,7 +3804,7 @@ const ACTIONS = {
   rest, campUpgradeList, campUpgrade, campBack: openCampfire,
   eventChoice, eventUpgrade, treasureClose, roomLeave: closeRoom,
   siegeRepair, siegeRally, siegeMeteor, siegeBoost, siegeQuit,
-  toggleMotion, toggleTextSize, toggleContrast, resetSave, confirmReset,
+  toggleMotion, toggleTextSize, toggleContrast, toggleColorblind, toggleFps, resetSave, confirmReset,
   openCodex: () => openCodex("cards"), codexTab: (i, btn) => openCodex(btn.dataset.key),
   toggleSound, openHelp: () => openHelp(false), closeIntro,
   toggleMusic,
@@ -3861,35 +4069,58 @@ const FX = (() => {
       canvas.addEventListener("pointerdown", onPointer);
       canvas.addEventListener("pointermove", onPointerMove);
       window.addEventListener("resize", resize);
-      loop();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden){ if (raf){ cancelAnimationFrame(raf); raf = 0; } }
+        else wake();
+      });
+      wake();
     } catch (e){
       state.ready = false; renderer = null; canvas = null;
     }
   }
 
+  let fpsAcc = 0;
+  function shouldRun(){
+    if (!renderer || document.hidden) return false;
+    if (S && S.meta && S.meta.settings && S.meta.settings.reduceMotion) return false;
+    if (prefersReduced()) return false;
+    return true;
+  }
+  // The loop stops entirely when hidden, reduced or paused: no wasted rAF.
+  function wake(){
+    if (!raf && shouldRun()) raf = requestAnimationFrame(loop);
+  }
   function loop(){
+    raf = 0;
+    if (!shouldRun()) return;
     raf = requestAnimationFrame(loop);
-    if (!renderer || document.hidden) return;
-    if (S && S.meta && S.meta.settings && S.meta.settings.reduceMotion) return;
-    if (prefersReduced()) return;
     const dt = Math.min(0.05, clock.getDelta());
     state.time += dt;
+    const cap = (S && S.meta && S.meta.settings && S.meta.settings.fpsCap) || 60;
+    if (cap < 60){
+      fpsAcc += dt;
+      if (fpsAcc < 1 / cap) return;
+      fpsAcc = 0;
+    }
     const sc = scenes[state.active];
     if (!sc) return;
     try {
       if (sc.update) sc.update(dt, state.time);
       renderer.render(sc.scene, sc.camera);
       // Adaptive quality: on weak GPUs/batteries, drop the pixel ratio before
-      // the frame rate becomes unpleasant. Never goes below 1x.
-      perfAcc += dt; perfFrames++;
-      if (perfAcc >= 2){
-        const fps = perfFrames / perfAcc;
-        if (fps < 38 && pixelCap > 1){
-          pixelCap = Math.max(1, pixelCap - 0.5);
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
-          resize();
+      // the frame rate becomes unpleasant. Never goes below 1x. Disabled when
+      // the player deliberately caps the frame rate.
+      if (cap >= 60){
+        perfAcc += dt; perfFrames++;
+        if (perfAcc >= 2){
+          const fps = perfFrames / perfAcc;
+          if (fps < 38 && pixelCap > 1){
+            pixelCap = Math.max(1, pixelCap - 0.5);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
+            resize();
+          }
+          perfAcc = 0; perfFrames = 0;
         }
-        perfAcc = 0; perfFrames = 0;
       }
     } catch (e) {}
   }
@@ -4443,7 +4674,9 @@ const FX = (() => {
     start(){
       if (!state.ready) init();
       if (state.ready) onScreen(typeof currentScreen !== "undefined" ? currentScreen : "bastion");
+      wake();
     },
+    wake,
     onScreen, syncMap, syncCombat, syncSiege,
     onEnemyHit(e, dmg){
       const sc = scenes.combat;

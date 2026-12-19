@@ -50,8 +50,8 @@ for (const fn of ["startRun", "openHeroSelect", "genMap", "makeEnemies", "pickRe
 }
 if (!/run\.rngState/.test(js)) fail("run rng state is not persisted");
 if (!/function nextRand\(\)[\s\S]{0,400}run\.rngState/.test(js)) fail("nextRand does not advance run.rngState");
-for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard", "startEndless", "pickBlessing", "heroStats", "cardUnlocked", "boonChoices", "startSandbox", "musicStart", "applyCustomCards", "openMods"]) {
-  if (!js.includes(needle)) fail("missing v10 feature marker: " + needle);
+for (const needle of ["#r=", "dailySeed", "startDaily", "copyRunSummary", "shareUrl", "shopServiceCard", "startEndless", "pickBlessing", "heroStats", "cardUnlocked", "boonChoices", "startSandbox", "musicStart", "applyCustomCards", "openMods", "modEnemyError", "modEventError", "customEnemyIds", "hitStop", "toggleColorblind", "toggleFps"]) {
+  if (!js.includes(needle)) fail("missing v11 feature marker: " + needle);
 }
 if (Object.keys(D.CARDS || {}).length < 40) fail("card pool below v10 target");
 if (Object.keys(D.ENEMIES || {}).length < 24) fail("enemy pool below v10 target");
@@ -199,7 +199,7 @@ for (const [file, w, h] of [["icons/apple-touch-icon.png", 180, 180], ["og-image
 }
 
 // 11) service worker cache version bumped for this release
-if (!/const CACHE = "quiz-eclair-v10-2-1"/.test(sw)) fail("service worker cache not bumped to v10.2.1");
+if (!/const CACHE = "quiz-eclair-v11"/.test(sw)) fail("service worker cache not bumped to v11");
 
 // 12) payload budget (Three.js is vendored for the 3D layer)
 if (!fs.existsSync(path.join(root, "vendor", "three.min.js"))) fail("vendor/three.min.js missing");

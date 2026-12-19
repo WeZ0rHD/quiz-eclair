@@ -27,7 +27,7 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 
 ## Détails
 
-- **44 cartes**, 26 ennemis, 15 reliques, 6 potions, 12 événements à choix, 11 succès.
+- **44 cartes**, 26 ennemis, 19 reliques, 6 potions, 12 événements à choix, 11 succès.
 - **Une expédition a une fin** : conquérir les 3 paliers déclenche la Victoire, débloque l'Ascension suivante et une prime de cristaux.
 - **Mode infini** : après une première victoire, l'expédition sans fin repousse la limite palier après palier ; la profondeur et la graine sont archivées.
 - **Collection** : les cartes rares se débloquent par exploits (victoires, boss, sièges, étages, ascension) ; le codex affiche les conditions.
@@ -40,13 +40,15 @@ Trois styles de jeu, chacun avec son paquet de départ et son passif :
 - **Arène d'entraînement** : un combat sans récompense ni historique pour tester un deck.
 - **Dégâts lisibles** : décomposition base + Force + Faiblesse/Vulnérabilité, ligne de calcul en combat, nombres flottants et impacts.
 - **Son procédural (WebAudio)** et vibrations, désactivables ; **musique ambiante procédurale** optionnelle (aucun fichier audio).
+- **Impact** : hit-stop bref, secousses graduées, flashs et nombres flottants à chaque coup.
+- **Accessibilité et confort** : mode daltonien (palette bleu/orange), texte large, contraste élevé, plafond 30/60 fps, respect de `prefers-reduced-motion`, focus piégé dans les dialogues, navigation clavier.
 - **Export / import de sauvegarde** depuis les réglages (texte JSON), en plus de la sauvegarde locale automatique.
 - **Onboarding** au premier lancement + aide accessible via ❔ dans l'en-tête.
 - **Mise à jour PWA** : une barre propose de recharger quand une nouvelle version est disponible ; indicateur hors-ligne dans l'en-tête.
 - **Réglages** : réduire les animations, texte large, contraste élevé, son, musique, vibrations.
 - **Couche 3D (Three.js vendorisé dans `vendor/`) :** bastion 3D ambiant, carte de donjon 3D cliquable (les nœuds disponibles pulsent et ouvrent la salle), arène de combat animée (créatures qui oscillent, encaissent, ripostent, meurent en se dissolvant, épée qui frappe), siège 3D (monstres qui avancent, tours qui tirent, cristal de noyau qui change de couleur avec ses PV), particules et secousses de caméra. Qualité adaptative (pixel ratio réduit si le framerate chute), pause onglet masqué. Si WebGL est indisponible (ou animations réduites), le jeu bascule proprement sur l'interface 2D.
 - **Codex** : cartes (verrouillées incluses), reliques, potions, ennemis, événements et succès consultables.
-- **Mods JSON (cartes)** : import/export local d'un pack `{ "cards": { ... } }`, validation stricte (types, coûts, effets, noms sans HTML), ajout au codex, aux récompenses et aux boutiques ; les cartes de base ne peuvent pas être écrasées.
+- **Mods JSON (contenu local)** : import/export d'un pack `{ "cards": {...}, "enemies": {...}, "events": [...] }`, validation stricte (types, coûts, effets, intentions, noms sans HTML), ajout au codex, aux récompenses, aux boutiques et aux combats ; les éléments de base ne peuvent pas être écrasés.
 - Sauvegarde automatique en `localStorage`, y compris au milieu d'un combat ou d'un événement : ferme l'onglet, reviens, tu reprends exactement où tu en étais.
 - Migration de sauvegarde v1 → v2 (progression conservée, expédition incompatible abandonnée).
 - **Ascension 0 à 10** : PV et ATQ ennemis, or de départ, potions et soin après boss évoluent par rang ; le rang est figé au début de la run.
