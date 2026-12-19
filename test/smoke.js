@@ -362,6 +362,56 @@ function assert(cond, msg){ if (!cond) throw new Error(msg); }
   assert(dom6.window.eval("combat") === null, "broken combat dropped");
   dom6.window.close();
 
+  // O. autoplay: one complete expedition from seed to victory, no manual input
+  const dom7 = makeDom("https://wez0rhd.github.io/quiz-eclair/", JSON.stringify({ v: 2, meta: { seenIntro: true }, run: null, combat: null, screen: "bastion" }));
+  await sleep(60);
+  const w7 = dom7.window;
+  const d7 = w7.document;
+  w7.eval("startRun('blade', { seed:'AUTOPLAY' }); run.maxHp = 500; run.hp = 500; run.relics = ['ember','hammer','eye']; run.deck = run.deck.concat(Array.from({ length:6 }, () => ({ id:'fury', up:true })));");
+  const winsBefore = w7.eval("S.meta.stats.runsWon");
+  let steps = 0;
+  while (w7.eval("run !== null") && steps++ < 900) {
+    if (w7.eval("combat !== null")) {
+      const played = w7.eval(`(() => {
+        combat.hero.hp = combat.hero.maxHp;
+        const i = combat.hand.findIndex(c => CARDS[c.id].type === 'attack' && CARDS[c.id].cost <= combat.hero.energy);
+        if (i < 0) return false;
+        playCard(i);
+        if (combat && combat.pending !== null){ const t = combat.enemies.findIndex(e => e.hp > 0); if (t >= 0) targetEnemy(t); }
+        return true;
+      })()`);
+      if (!played) w7.eval("endTurn()");
+      continue;
+    }
+    if (w7.eval("run === null")) break;
+    if (w7.eval("run.reward !== null")) {
+      const pick = d7.querySelector("[data-act='chooseCard']") || d7.querySelector("[data-act='skipReward']");
+      if (pick) pick.click(); else w7.eval("finishReward()");
+      continue;
+    }
+    if (w7.eval("run.room !== null")) {
+      const type = w7.eval("run.room.type");
+      if (type === "treasure") d7.querySelector("[data-act='treasureClose']")?.click();
+      else if (type === "campfire") d7.querySelector("[data-act='rest']")?.click();
+      else if (type === "shop") d7.querySelector("[data-act='roomLeave']")?.click();
+      else if (type === "event") {
+        const ch = d7.querySelector("[data-act='eventChoice']");
+        if (ch) ch.click();
+        const up = d7.querySelector("[data-act='eventUpgrade']");
+        if (up) up.click();
+        if (w7.eval("run && run.room")) w7.eval("closeRoom()");
+      }
+      continue;
+    }
+    const node = d7.querySelector("[data-act='enterNode']");
+    if (node) node.click(); else w7.eval("renderDungeon()");
+  }
+  assert(steps < 900, "autoplay finished without a deadlock");
+  assert(w7.eval("S.meta.stats.runsWon") === winsBefore + 1, "autoplay won a complete expedition");
+  assert(w7.eval("S.meta.history[0].won === true"), "autoplay archived the victory");
+  assert(w7.eval("S.meta.ascension") >= 1, "autoplay raised ascension");
+  dom7.window.close();
+
   // J. v1 save migration: meta kept, incompatible run dropped
   const v1Save = JSON.stringify({
     v: 1,
